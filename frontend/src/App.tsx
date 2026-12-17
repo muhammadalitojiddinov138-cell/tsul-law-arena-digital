@@ -2381,8 +2381,12 @@ export default function App() {
           </div>
 
           <div className="topbar-right">
+            <div className="language-switch" role="group" aria-label="Язык интерфейса">
+              <button type="button" className={`language-button ${language === "ru" ? "active" : ""}`} aria-pressed={language === "ru"} onClick={() => setLanguage("ru")}>RU</button>
+              <button type="button" className={`language-button ${language === "uz" ? "active" : ""}`} aria-pressed={language === "uz"} onClick={() => setLanguage("uz")}>UZ</button>
+            </div>
             <span className="topbar-date">
-              {new Date().toLocaleDateString("ru-RU", {
+              {new Date().toLocaleDateString(language === "uz" ? "uz-UZ" : "ru-RU", {
                 day: "2-digit",
                 month: "long",
                 year: "numeric",
