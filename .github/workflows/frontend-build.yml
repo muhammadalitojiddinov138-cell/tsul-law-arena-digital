@@ -3,6 +3,7 @@ name: Frontend build
 on:
   push:
     branches:
+      - main
       - feature/ru-uz-localization
   pull_request:
     branches:
