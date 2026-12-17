@@ -330,7 +330,7 @@ export function watchLanguage(language: Language): () => void {
     window.alert = (message?: any) =>
       originalAlert?.(translateText(String(message ?? ""), currentLanguage));
     window.confirm = (message?: string) =>
-      originalConfirm?.(translateText(String(message ?? ""), currentLanguage));
+      originalConfirm ? originalConfirm(translateText(String(message ?? ""), currentLanguage)) : false;
   }
 
   return () => {
