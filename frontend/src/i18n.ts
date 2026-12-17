@@ -37,7 +37,7 @@ export function watchLanguage(language:Language):()=>void {
  const scan=(root:Node)=>{translateNode(root);root.childNodes.forEach(scan);};
  scan(document.body);
  const observer=new MutationObserver(records=>records.forEach(record=>{record.addedNodes.forEach(scan);if(record.type==="characterData")translateNode(record.target);}));
- observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+ observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","title","aria-label"]});
  const oldAlert=window.alert; const oldConfirm=window.confirm;
  window.alert=(message?:any)=>oldAlert(translateText(String(message??""),language));
  window.confirm=(message?:unknown)=>oldConfirm(translateText(String(message??""),language));
