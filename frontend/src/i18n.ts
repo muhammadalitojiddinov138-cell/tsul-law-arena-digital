@@ -184,6 +184,7 @@ const dictionary: Record<string, string> = {
   "Новое распределение команд после первого этапа": "Birinchi bosqichdan keyin jamoalarni qayta taqsimlash",
   "КОМАНДА №": "JAMOA №",
   "АУДИТОРИЯ": "XONA",
+  "Аудитория:": "Xona:",
   "Участники:": "Ishtirokchilar:",
   "Игра": "O‘yin",
   "ИГРА": "O‘YIN",
