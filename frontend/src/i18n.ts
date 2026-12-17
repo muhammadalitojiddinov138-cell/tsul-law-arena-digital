@@ -181,6 +181,15 @@ const dictionary: Record<string, string> = {
   "Сброс удалит сохранённые команды, назначения сценариев, таймеры и историю в этом браузере.": "Qayta tiklash ushbu brauzerdagi saqlangan jamoalar, ssenariy tayinlovlari, taymerlar va tarixni o‘chiradi.",
   "Сбросить данные панели": "Panel ma’lumotlarini tiklash",
   "Сейчас выступает": "Hozir so‘zga chiqmoqda",
+  "Новое распределение команд после первого этапа": "Birinchi bosqichdan keyin jamoalarni qayta taqsimlash",
+  "КОМАНДА №": "JAMOA №",
+  "АУДИТОРИЯ": "XONA",
+  "Участники:": "Ishtirokchilar:",
+  "Игра": "O‘yin",
+  "ИГРА": "O‘YIN",
+  "СЦЕНАРИЙ /": "SSENARIY /",
+  "Показано:": "Ko‘rsatilmoqda:",
+  "из": "dan",
 };
 const patterns: Array<[RegExp, (match: string, ...groups: string[]) => string]> = [
   [/^Команда (\d+)$/, (_match, n) => "Jamoa " + n],
@@ -188,6 +197,12 @@ const patterns: Array<[RegExp, (match: string, ...groups: string[]) => string]> 
   [/^Участник (\d+)$/, (_match, n) => "Ishtirokchi " + n],
   [/^(\d+) из 5 команд\.$/, (_match, n) => "5 ta jamoadan " + n + " tasi"],
   [/^Время этапа завершилось: (.+)$/, (_match, phase) => "Bosqich vaqti tugadi: " + phase],
+  [/^АУДИТОРИЯ (\\d+)$/, (_match, n) => "XONA " + n],
+  [/^Игра (\\d+)$/, (_match, n) => "O‘yin " + n],
+  [/^Подтвердить игру (\\d+)$/, (_match, n) => "O‘yinni tasdiqlash " + n],
+  [/^СЦЕНАРИЙ \/ ИГРА (\\d+)$/, (_match, n) => "SSENARIY / O‘YIN " + n],
+  [/^(\\d+) \/ 5 команд$/, (_match, n) => n + " / 5 ta jamoa"],
+  [/^Показано: (\\d+) из (\\d+)$/, (_match, n, total) => "Ko‘rsatilmoqda: " + n + " / " + total],
 ];
 
 const originalTextByNode = new WeakMap<Node, string>();
@@ -198,11 +213,12 @@ const lastAttributesByNode = new WeakMap<Element, Map<string, string>>();
 export function translateText(value: string, language: Language): string {
   if (language === "ru") return value;
   const trimmed = value.trim();
-  const translated = dictionary[trimmed];
+  const normalized = trimmed.replace(/\\s+/g, " ");
+  const translated = dictionary[normalized];
   if (translated) return value.replace(trimmed, translated);
   for (const [pattern, replace] of patterns) {
-    if (pattern.test(trimmed)) {
-      return value.replace(trimmed, trimmed.replace(pattern, replace));
+    if (pattern.test(normalized)) {
+      return value.replace(trimmed, normalized.replace(pattern, replace));
     }
   }
   return value;
