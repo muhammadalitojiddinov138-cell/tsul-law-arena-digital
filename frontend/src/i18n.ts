@@ -11,35 +11,106 @@ const dictionary: Record<string, string> = {
 "Катастрофа не назначена":"Falokat tayinlanmagan","Информация о сценарии появится после назначения катастрофы администратором.":"Ssenariy haqidagi ma’lumot administrator falokatni tayinlaganidan so‘ng paydo bo‘ladi.","Ожидается выступление":"Chiqish kutilmoqda","ИДЁТ ИГРА":"O‘YIN DAVOM ETMOQDA","ВРЕМЯ ИСТЕКЛО":"VAQT TUGADI","ОЖИДАНИЕ":"KUTILMOQDA","Участник":"Ishtirokchi","Аудитория не найдена":"Xona topilmadi","Проверьте номер аудитории в адресе экрана.":"Ekran manzilidagi xona raqamini tekshiring.","Вернуться в панель":"Panelga qaytish","УЧАСТНИЧЕСКИЙ ЭКРАН":"ISHTIROKCHI EKRANI","ИГРОВАЯ ЗОНА":"O‘YIN HUDUDI","ТЕКУЩИЙ ЭТАП":"JORIY BOSQICH","СЦЕНАРИЙ":"SSENARIY","СЕЙЧАС ВЫСТУПАЕТ":"HOZIR SO‘ZGA CHIQMOQDA","Следуйте указаниям ведущего аудитории":"Xona boshlovchisining ko‘rsatmalariga amal qiling",
 "Перемешать случайно":"Tasodifiy aralashtirish","Подтвердить распределение":"Taqsimotni tasdiqlash","Отменить изменения":"O‘zgarishlarni bekor qilish","Черновик":"Qoralama","Подтверждено":"Tasdiqlangan","Поиск":"Qidirish","Удалить":"O‘chirish","Сохранить":"Saqlash","Отмена":"Bekor qilish","Да":"Ha","Нет":"Yo‘q","Добавить":"Qo‘shish","Описание":"Tavsif","Название":"Nomi","Количество":"Miqdori","Статус":"Holati","Активна":"Faol","Неактивна":"Faol emas",
 };
-const patterns: Array<[RegExp,(match:string,...groups:string[])=>string]> = [
-[/^Команда (\d+)$/,(_m,n)=>"Jamoa "+n],
-[/^Аудитория (\d+)$/,(_m,n)=>"Xona "+n],
-[/^Участник (\d+)$/,(_m,n)=>"Ishtirokchi "+n],
-[/^(\d+) из 5 команд\\.$/,(_m,n)=>n+" tadan 5 ta jamoa."],
-[/^Время этапа завершилось: (.+)$/,(_m,n)=>"Bosqich vaqti tugadi: "+n],
+const patterns: Array<[RegExp, (match: string, ...groups: string[]) => string]> = [
+  [/^Команда (\d+)$/, (_match, n) => "Jamoa " + n],
+  [/^Аудитория (\d+)$/, (_match, n) => "Xona " + n],
+  [/^Участник (\d+)$/, (_match, n) => "Ishtirokchi " + n],
+  [/^(\d+) из 5 команд\.$/, (_match, n) => "5 ta jamoadan " + n + " tasi"],
+  [/^Время этапа завершилось: (.+)$/, (_match, phase) => "Bosqich vaqti tugadi: " + phase],
 ];
-export function translateText(value:string,language:Language):string {
- if(language==="ru") return value;
- const trimmed=value.trim();
- const translated=dictionary[trimmed];
- if(translated) return value.replace(trimmed,translated);
- for(const [pattern,replace] of patterns){ if(pattern.test(trimmed)) return value.replace(trimmed,trimmed.replace(pattern,replace as (substring:string,...args:any[])=>string)); }
- return value;
-}
-export function watchLanguage(language:Language):()=>void {
- if(language==="ru") return ()=>{};
- const translateNode=(node:Node)=>{
-  if(node.nodeType===Node.TEXT_NODE && node.textContent){ const old=node.textContent; const next=translateText(old,language); if(next!==old) node.textContent=next; }
-  if(node instanceof HTMLElement){
-   for(const attr of ["placeholder","title","aria-label"]){const value=node.getAttribute(attr);if(value){const next=translateText(value,language);if(next!==value)node.setAttribute(attr,next);}}
+
+const originalTextByNode = new WeakMap<Node, string>();
+const lastTextByNode = new WeakMap<Node, string>();
+const originalAttributesByNode = new WeakMap<Element, Map<string, string>>();
+const lastAttributesByNode = new WeakMap<Element, Map<string, string>>();
+
+export function translateText(value: string, language: Language): string {
+  if (language === "ru") return value;
+  const trimmed = value.trim();
+  const translated = dictionary[trimmed];
+  if (translated) return value.replace(trimmed, translated);
+  for (const [pattern, replace] of patterns) {
+    if (pattern.test(trimmed)) {
+      return value.replace(trimmed, trimmed.replace(pattern, replace));
+    }
   }
- };
- const scan=(root:Node)=>{translateNode(root);root.childNodes.forEach(scan);};
- scan(document.body);
- const observer=new MutationObserver(records=>records.forEach(record=>{record.addedNodes.forEach(scan);if(record.type==="characterData" || record.type==="attributes")translateNode(record.target);}));
- observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","title","aria-label"]});
- const oldAlert=window.alert; const oldConfirm=window.confirm;
- window.alert=(message?:any)=>oldAlert(translateText(String(message??""),language));
- window.confirm=(message?:unknown)=>oldConfirm(translateText(String(message??""),language));
- return ()=>{observer.disconnect();window.alert=oldAlert;window.confirm=oldConfirm;};
+  return value;
+}
+
+export function watchLanguage(language: Language): () => void {
+  const translateNode = (node: Node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const current = node.textContent ?? "";
+      const lastApplied = lastTextByNode.get(node);
+      if (!originalTextByNode.has(node) || (lastApplied !== undefined && current !== lastApplied)) {
+        originalTextByNode.set(node, current);
+      }
+      const original = originalTextByNode.get(node) ?? current;
+      const next = translateText(original, language);
+      if (next !== current) node.textContent = next;
+      lastTextByNode.set(node, next);
+    }
+
+    if (node instanceof HTMLElement) {
+      let originals = originalAttributesByNode.get(node);
+      if (!originals) {
+        originals = new Map<string, string>();
+        originalAttributesByNode.set(node, originals);
+      }
+      let lastApplied = lastAttributesByNode.get(node);
+      if (!lastApplied) {
+        lastApplied = new Map<string, string>();
+        lastAttributesByNode.set(node, lastApplied);
+      }
+      for (const attribute of ["placeholder", "title", "aria-label"]) {
+        const current = node.getAttribute(attribute);
+        if (current === null) continue;
+        const last = lastApplied.get(attribute);
+        if (!originals.has(attribute) || (last !== undefined && current !== last)) {
+          originals.set(attribute, current);
+        }
+        const original = originals.get(attribute) ?? current;
+        const next = translateText(original, language);
+        if (next !== current) node.setAttribute(attribute, next);
+        lastApplied.set(attribute, next);
+      }
+    }
+  };
+
+  const scan = (root: Node) => {
+    translateNode(root);
+    root.childNodes.forEach(scan);
+  };
+
+  if (typeof document !== "undefined" && document.body) scan(document.body);
+
+  const observer = typeof document !== "undefined" && document.body
+    ? new MutationObserver((records) => {
+        records.forEach((record) => {
+          if (record.type === "characterData" || record.type === "attributes") {
+            translateNode(record.target);
+          }
+          record.addedNodes.forEach(scan);
+        });
+      })
+    : null;
+
+  observer?.observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ["placeholder", "title", "aria-label"],
+  });
+
+  const oldAlert = window.alert;
+  const oldConfirm = window.confirm;
+  window.alert = (message?: any) => oldAlert(translateText(String(message ?? ""), language));
+  window.confirm = (message?: string) => oldConfirm(translateText(String(message ?? ""), language));
+
+  return () => {
+    observer?.disconnect();
+    window.alert = oldAlert;
+    window.confirm = oldConfirm;
+  };
 }
