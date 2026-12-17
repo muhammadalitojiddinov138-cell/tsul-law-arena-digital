@@ -1,0 +1,45 @@
+export type Language = "ru" | "uz";
+
+const dictionary: Record<string, string> = {
+"Обзор":"Umumiy ko‘rinish","Список команд":"Jamoalar ro‘yxati","Катастрофа":"Falokat","Подготовка":"Tayyorgarlik","Презентация команды":"Jamoa taqdimoti","Подготовка к вопросам":"Savollarga tayyorgarlik","Дебаты":"Debatlar","Подсчёт результатов":"Natijalarni hisoblash","В каждой игре все три аудитории получают разные сценарии. Повторение между первой и второй играми допускается, если это предусмотрено организаторами.":"Har bir o‘yinda uchala xona turli ssenariylarni oladi. Tashkilotchilar belgilagan hollarda birinchi va ikkinchi o‘yinlarda ssenariy takrorlanishi mumkin.","Команды":"Jamoalar","Аудитории":"Xonalar","Катастрофы":"Falokatlar","Распределение":"Taqsimlash","Таймер":"Taymer","Голосование":"Ovoz berish","Финал":"Final","История":"Tarix","Настройки":"Sozlamalar",
+"УПРАВЛЕНИЕ":"BOSHQARUV","Главный администратор":"Bosh administrator","Полный доступ":"To‘liq kirish","Система активна":"Tizim faol","ПАНЕЛЬ УПРАВЛЕНИЯ":"BOSHQARUV PANELI","Состояние аудиторий":"Xonalar holati","Последние действия":"So‘nggi harakatlar","Журнал активности системы":"Tizim faoliyati jurnali",
+"Проверьте состав команд.":"Jamoalar tarkibini tekshiring.","Добавить команду":"Jamoa qo‘shish","Название команды":"Jamoa nomi","Поиск команды...":"Jamoani qidirish...","Все аудитории":"Barcha xonalar","Команды не найдены":"Jamoalar topilmadi","Введите название":"Nomini kiriting","Игровая аудитория":"O‘yin xonasi","Состав команды":"Jamoa tarkibi","Удалить участника":"Ishtirokchini o‘chirish","PIN-КОД ДЛЯ ГОЛОСОВАНИЯ":"OVOZ BERISH UCHUN PIN-KOD","Карточки с кодами команд":"Jamoa kodlari tushirilgan kartalar","Распечатайте и выдайте каждой команде её индивидуальный PIN-код.":"Har bir jamoaga uning shaxsiy PIN-kodini chop etib bering.","Распечатать карточки":"Kartalarni chop etish","КАРТОЧКА КОМАНДЫ":"JAMOA KARTASI","Сохраните код. Он понадобится представителю команды при голосовании.":"Kodni saqlab qo‘ying. U jamoa vakiliga ovoz berishda kerak bo‘ladi.",
+"Ведущий аудитории":"Xona boshlovchisi","ФИО ведущего":"Boshlovchining F.I.Sh.","Добавить сценарий":"Ssenariy qo‘shish","Название катастрофы":"Falokat nomi","Описание сценария":"Ssenariy tavsifi","Назначение сценариев":"Ssenariylarni tayinlash","Аудитория":"Xona","Игра 1":"1-o‘yin","Игра 2":"2-o‘yin","Не назначено":"Tayinlanmagan","Все три аудитории получили разные сценарии.":"Uchala xona turli ssenariylarni oldi.","Разблокировать":"Qulfni ochish",
+"Первый этап":"Birinchi bosqich","Второй этап":"Ikkinchi bosqich","Распределение пока нельзя подтвердить.":"Taqsimotni hozircha tasdiqlab bo‘lmaydi.","Команда":"Jamoa","Участники":"Ishtirokchilar","Новая аудитория":"Yangi xona","Все проверки пройдены. Можно подтвердить распределение.":"Barcha tekshiruvlardan o‘tildi. Taqsimotni tasdiqlash mumkin.",
+"Выберите аудиторию":"Xonani tanlang","Текущая игра":"Joriy o‘yin","Команда на выступлении":"So‘zga chiqayotgan jamoa","Не выбрана":"Tanlanmagan","Старт":"Boshlash","Пауза":"Pauza","Сбросить":"Qayta tiklash","Следующий этап →":"Keyingi bosqich →","Таймеры всех аудиторий":"Barcha xonalar taymerlari","Этапы игры":"O‘yin bosqichlari","Формирование финала":"Finalni shakllantirish","Группа A":"A guruhi","Группа B":"B guruhi","Суперфинал":"Superfinal","Предварительные участники суперфинала":"Superfinalning dastlabki ishtirokchilari",
+"Журнал активности":"Faollik jurnali","История пока пуста.":"Tarix hozircha bo‘sh.","Информация о системе":"Tizim haqida ma’lumot","Название проекта":"Loyiha nomi","Версия интерфейса":"Interfeys versiyasi","Хранение данных":"Ma’lumotlarni saqlash","LocalStorage браузера":"Brauzer LocalStorage’i","Серверная синхронизация":"Server sinxronizatsiyasi","Ещё не подключена":"Hali ulanmagan","Управление данными":"Ma’lumotlarni boshqarish",
+"Участник":"Ishtirokchi","Аудитория не найдена":"Xona topilmadi","Проверьте номер аудитории в адресе экрана.":"Ekran manzilidagi xona raqamini tekshiring.","Вернуться в панель":"Panelga qaytish","УЧАСТНИЧЕСКИЙ ЭКРАН":"ISHTIROKCHI EKRANI","ИГРОВАЯ ЗОНА":"O‘YIN HUDUDI","ТЕКУЩИЙ ЭТАП":"JORIY BOSQICH","СЦЕНАРИЙ":"SSENARIY","СЕЙЧАС ВЫСТУПАЕТ":"HOZIR SO‘ZGA CHIQMOQDA","Следуйте указаниям ведущего аудитории":"Xona boshlovchisining ko‘rsatmalariga amal qiling",
+"Перемешать случайно":"Tasodifiy aralashtirish","Подтвердить распределение":"Taqsimotni tasdiqlash","Отменить изменения":"O‘zgarishlarni bekor qilish","Черновик":"Qoralama","Подтверждено":"Tasdiqlangan","Поиск":"Qidirish","Удалить":"O‘chirish","Сохранить":"Saqlash","Отмена":"Bekor qilish","Да":"Ha","Нет":"Yo‘q","Добавить":"Qo‘shish","Описание":"Tavsif","Название":"Nomi","Количество":"Miqdori","Статус":"Holati","Активна":"Faol","Неактивна":"Faol emas",
+};
+const patterns: Array<[RegExp,(match:string,...groups:string[])=>string]> = [
+[/^Команда (\d+)$/,(_m,n)=>"Jamoa "+n],
+[/^Аудитория (\d+)$/,(_m,n)=>"Xona "+n],
+[/^Участник (\d+)$/,(_m,n)=>"Ishtirokchi "+n],
+[/^(\d+) из 5 команд\\.$/,(_m,n)=>n+" tadan 5 ta jamoa."],
+[/^Время этапа завершилось: (.+)$/,(_m,n)=>"Bosqich vaqti tugadi: "+n],
+];
+export function translateText(value:string,language:Language):string {
+ if(language==="ru") return value;
+ const trimmed=value.trim();
+ const translated=dictionary[trimmed];
+ if(translated) return value.replace(trimmed,translated);
+ for(const [pattern,replace] of patterns){ if(pattern.test(trimmed)) return value.replace(trimmed,trimmed.replace(pattern,replace as (substring:string,...args:any[])=>string)); }
+ return value;
+}
+export function watchLanguage(language:Language):()=>void {
+ if(language==="ru") return ()=>{};
+ const translateNode=(node:Node)=>{
+  if(node.nodeType===Node.TEXT_NODE && node.textContent){ const old=node.textContent; const next=translateText(old,language); if(next!==old) node.textContent=next; }
+  if(node instanceof HTMLElement){
+   for(const attr of ["placeholder","title","aria-label"]){const value=node.getAttribute(attr);if(value){const next=translateText(value,language);if(next!==value)node.setAttribute(attr,next);}}
+  }
+ };
+ const scan=(root:Node)=>{translateNode(root);root.childNodes.forEach(scan);};
+ scan(document.body);
+ const observer=new MutationObserver(records=>records.forEach(record=>{record.addedNodes.forEach(scan);if(record.type==="characterData")translateNode(record.target);}));
+ observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+ const oldAlert=window.alert; const oldConfirm=window.confirm;
+ window.alert=(message?:any)=>oldAlert(translateText(String(message??""),language));
+ window.confirm=(message?:unknown)=>oldConfirm(translateText(String(message??""),language));
+ return ()=>{observer.disconnect();window.alert=oldAlert;window.confirm=oldConfirm;};
+}

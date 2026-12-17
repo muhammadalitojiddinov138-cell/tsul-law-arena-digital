@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
+import { translateText, watchLanguage, type Language } from "./i18n";
 
 type Page =
   | "Обзор"
@@ -215,6 +216,12 @@ function generateTeamPin(existingTeams: Team[], teamId: number) {
 }
 
 export default function App() {
+  const [language, setLanguage] = useState<Language>(() => localStorage.getItem("law-arena-language-v1") === "uz" ? "uz" : "ru");
+  useEffect(() => {
+    localStorage.setItem("law-arena-language-v1", language);
+    return watchLanguage(language);
+  }, [language]);
+
   const [activePage, setActivePage] = useState<Page>("Обзор");
 
   const [teams, setTeams] = useState<Team[]>(() => {
@@ -2348,7 +2355,7 @@ export default function App() {
                 {String(index + 1).padStart(2, "0")}
               </span>
 
-              <span>{page}</span>
+              <span>{translateText(page, language)}</span>
             </button>
           ))}
         </nav>
@@ -2370,7 +2377,7 @@ export default function App() {
               TSUL LAW ARENA / CONTROL CENTER
             </span>
 
-            <strong>{activePage}</strong>
+            <strong>{translateText(activePage, language)}</strong>
           </div>
 
           <div className="topbar-right">
