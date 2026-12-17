@@ -234,6 +234,10 @@ const patterns: Array<[RegExp, (match: string, ...groups: string[]) => string]> 
   [/^Установить этап «(.+)»\? Текущий отсчёт остановится\.$/, (_match, phase) => "«" + phase + "» bosqichini o‘rnatasizmi? Joriy hisob to‘xtaydi."],
 ];
 
+let currentLanguage: Language = "ru";
+let originalAlert: typeof window.alert | undefined;
+let originalConfirm: typeof window.confirm | undefined;
+
 const originalTextByNode = new WeakMap<Node, string>();
 const lastTextByNode = new WeakMap<Node, string>();
 const originalAttributesByNode = new WeakMap<Element, Map<string, string>>();
@@ -319,14 +323,17 @@ export function watchLanguage(language: Language): () => void {
     attributeFilter: ["placeholder", "title", "aria-label"],
   });
 
-  const oldAlert = window.alert;
-  const oldConfirm = window.confirm;
-  window.alert = (message?: any) => oldAlert(translateText(String(message ?? ""), language));
-  window.confirm = (message?: string) => oldConfirm(translateText(String(message ?? ""), language));
+  currentLanguage = language;
+  if (typeof window !== "undefined" && !originalAlert && !originalConfirm) {
+    originalAlert = window.alert.bind(window);
+    originalConfirm = window.confirm.bind(window);
+    window.alert = (message?: any) =>
+      originalAlert?.(translateText(String(message ?? ""), currentLanguage));
+    window.confirm = (message?: string) =>
+      originalConfirm?.(translateText(String(message ?? ""), currentLanguage));
+  }
 
   return () => {
     observer?.disconnect();
-    window.alert = oldAlert;
-    window.confirm = oldConfirm;
   };
 }
