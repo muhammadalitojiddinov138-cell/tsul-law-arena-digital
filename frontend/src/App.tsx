@@ -216,7 +216,7 @@ function generateTeamPin(existingTeams: Team[], teamId: number) {
 }
 
 export default function App() {
-  const [language, setLanguage] = useState<Language>(() => localStorage.getItem("law-arena-language-v1") === "uz" ? "uz" : "ru");
+  const [language, setLanguage] = useState<Language>(() => new URLSearchParams(window.location.search).get("lang") === "uz" || (new URLSearchParams(window.location.search).get("lang") !== "ru" && localStorage.getItem("law-arena-language-v1") === "uz") ? "uz" : "ru");
   useEffect(() => {
     localStorage.setItem("law-arena-language-v1", language);
     return watchLanguage(language);
@@ -2266,7 +2266,7 @@ export default function App() {
             <div style={{ width: 58, height: 58, border: "2px solid #d8b45e", color: "#e5c36e", display: "grid", placeItems: "center", fontWeight: 900, fontSize: 22, borderRadius: 14 }}>LA</div>
             <div><div style={{ letterSpacing: 3, fontWeight: 800, fontSize: "clamp(16px, 2vw, 24px)" }}>TSUL LAW ARENA</div><div style={{ color: "#aebdd0", letterSpacing: 2, fontSize: 12, marginTop: 6 }}>УЧАСТНИЧЕСКИЙ ЭКРАН</div></div>
           </div>
-          <div style={{ textAlign: "right" }}><div style={{ color: "#d8b45e", fontSize: 13, letterSpacing: 2 }}>ИГРОВАЯ ЗОНА</div><div style={{ fontSize: "clamp(24px, 3vw, 38px)", fontWeight: 800, marginTop: 4 }}>{room.name}</div></div>
+          <div style={{ textAlign: "right" }}><div style={{ display: "flex", justifyContent: "flex-end", gap: 6, marginBottom: 10 }}><button type="button" onClick={() => setLanguage("ru")} style={{ padding: "7px 11px", borderRadius: 7, border: "1px solid rgba(255,255,255,.25)", background: language === "ru" ? "#e5c36e" : "transparent", color: language === "ru" ? "#101827" : "#fff", fontWeight: 800 }}>RU</button><button type="button" onClick={() => setLanguage("uz")} style={{ padding: "7px 11px", borderRadius: 7, border: "1px solid rgba(255,255,255,.25)", background: language === "uz" ? "#e5c36e" : "transparent", color: language === "uz" ? "#101827" : "#fff", fontWeight: 800 }}>UZ</button></div><div style={{ color: "#d8b45e", fontSize: 13, letterSpacing: 2 }}>ИГРОВАЯ ЗОНА</div><div style={{ fontSize: "clamp(24px, 3vw, 38px)", fontWeight: 800, marginTop: 4 }}>{room.name}</div></div>
         </header>
 
         <main className="participant-layout" style={{ flex: 1, display: "grid", gridTemplateColumns: "minmax(0, 1.1fr) minmax(300px, .9fr)", gap: "clamp(18px, 3vw, 42px)", alignItems: "stretch", padding: "clamp(24px, 5vh, 56px) 0" }}>
@@ -2381,8 +2381,12 @@ export default function App() {
           </div>
 
           <div className="topbar-right">
+            <div className="language-switch" role="group" aria-label="Язык интерфейса">
+              <button type="button" className={`language-button ${language === "ru" ? "active" : ""}`} aria-pressed={language === "ru"} onClick={() => setLanguage("ru")}>RU</button>
+              <button type="button" className={`language-button ${language === "uz" ? "active" : ""}`} aria-pressed={language === "uz"} onClick={() => setLanguage("uz")}>UZ</button>
+            </div>
             <span className="topbar-date">
-              {new Date().toLocaleDateString("ru-RU", {
+              {new Date().toLocaleDateString(language === "uz" ? "uz-UZ" : "ru-RU", {
                 day: "2-digit",
                 month: "long",
                 year: "numeric",
