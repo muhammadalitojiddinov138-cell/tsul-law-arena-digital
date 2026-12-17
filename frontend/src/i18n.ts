@@ -197,12 +197,12 @@ const patterns: Array<[RegExp, (match: string, ...groups: string[]) => string]> 
   [/^Участник (\d+)$/, (_match, n) => "Ishtirokchi " + n],
   [/^(\d+) из 5 команд\.$/, (_match, n) => "5 ta jamoadan " + n + " tasi"],
   [/^Время этапа завершилось: (.+)$/, (_match, phase) => "Bosqich vaqti tugadi: " + phase],
-  [/^АУДИТОРИЯ (\\d+)$/, (_match, n) => "XONA " + n],
-  [/^Игра (\\d+)$/, (_match, n) => "O‘yin " + n],
-  [/^Подтвердить игру (\\d+)$/, (_match, n) => "O‘yinni tasdiqlash " + n],
-  [/^СЦЕНАРИЙ \/ ИГРА (\\d+)$/, (_match, n) => "SSENARIY / O‘YIN " + n],
-  [/^(\\d+) \/ 5 команд$/, (_match, n) => n + " / 5 ta jamoa"],
-  [/^Показано: (\\d+) из (\\d+)$/, (_match, n, total) => "Ko‘rsatilmoqda: " + n + " / " + total],
+  [/^АУДИТОРИЯ (\d+)$/, (_match, n) => "XONA " + n],
+  [/^Игра (\d+)$/, (_match, n) => "O‘yin " + n],
+  [/^Подтвердить игру (\d+)$/, (_match, n) => "O‘yinni tasdiqlash " + n],
+  [/^СЦЕНАРИЙ \/ ИГРА (\d+)$/, (_match, n) => "SSENARIY / O‘YIN " + n],
+  [/^(\d+) \/ 5 команд$/, (_match, n) => n + " / 5 ta jamoa"],
+  [/^Показано: (\d+) из (\d+)$/, (_match, n, total) => "Ko‘rsatilmoqda: " + n + " / " + total],
 ];
 
 const originalTextByNode = new WeakMap<Node, string>();
@@ -213,7 +213,7 @@ const lastAttributesByNode = new WeakMap<Element, Map<string, string>>();
 export function translateText(value: string, language: Language): string {
   if (language === "ru") return value;
   const trimmed = value.trim();
-  const normalized = trimmed.replace(/\\s+/g, " ");
+  const normalized = trimmed.replace(/\s+/g, " ");
   const translated = dictionary[normalized];
   if (translated) return value.replace(trimmed, translated);
   for (const [pattern, replace] of patterns) {
