@@ -12,10 +12,10 @@ const dictionary: Record<string, string> = {
 "Перемешать случайно":"Tasodifiy aralashtirish","Подтвердить распределение":"Taqsimotni tasdiqlash","Отменить изменения":"O‘zgarishlarni bekor qilish","Черновик":"Qoralama","Подтверждено":"Tasdiqlangan","Поиск":"Qidirish","Удалить":"O‘chirish","Сохранить":"Saqlash","Отмена":"Bekor qilish","Да":"Ha","Нет":"Yo‘q","Добавить":"Qo‘shish","Описание":"Tavsif","Название":"Nomi","Количество":"Miqdori","Статус":"Holati","Активна":"Faol","Неактивна":"Faol emas",
 };
 const patterns: Array<[RegExp,(match:string,...groups:string[])=>string]> = [
-[/^Команда (\\d+)$/,(_m,n)=>"Jamoa "+n],
-[/^Аудитория (\\d+)$/,(_m,n)=>"Xona "+n],
-[/^Участник (\\d+)$/,(_m,n)=>"Ishtirokchi "+n],
-[/^(\\d+) из 5 команд\\.$/,(_m,n)=>n+" tadan 5 ta jamoa."],
+[/^Команда (\d+)$/,(_m,n)=>"Jamoa "+n],
+[/^Аудитория (\d+)$/,(_m,n)=>"Xona "+n],
+[/^Участник (\d+)$/,(_m,n)=>"Ishtirokchi "+n],
+[/^(\d+) из 5 команд\\.$/,(_m,n)=>n+" tadan 5 ta jamoa."],
 [/^Время этапа завершилось: (.+)$/,(_m,n)=>"Bosqich vaqti tugadi: "+n],
 ];
 export function translateText(value:string,language:Language):string {
@@ -39,7 +39,7 @@ export function watchLanguage(language:Language):()=>void {
  const observer=new MutationObserver(records=>records.forEach(record=>{record.addedNodes.forEach(scan);if(record.type==="characterData")translateNode(record.target);}));
  observer.observe(document.body,{subtree:true,childList:true,characterData:true});
  const oldAlert=window.alert; const oldConfirm=window.confirm;
- window.alert=(message?:unknown)=>oldAlert(translateText(String(message??""),language));
+ window.alert=(message?:any)=>oldAlert(translateText(String(message??""),language));
  window.confirm=(message?:unknown)=>oldConfirm(translateText(String(message??""),language));
  return ()=>{observer.disconnect();window.alert=oldAlert;window.confirm=oldConfirm;};
 }
