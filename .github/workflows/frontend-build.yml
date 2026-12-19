@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/ru-uz-localization
+      - feature/repo-readiness-audit
   pull_request:
     branches:
       - main
