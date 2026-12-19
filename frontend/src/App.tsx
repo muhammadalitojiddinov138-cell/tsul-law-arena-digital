@@ -555,6 +555,12 @@ export default function App() {
         team.id === id ? { ...team, ...changes } : team
       )
     );
+    setFinalTeams((current) =>
+      current.map((team) => team.id === id ? { ...team, ...changes } : team)
+    );
+    setSuperFinalTeams((current) =>
+      current.map((team) => team.id === id ? { ...team, ...changes } : team)
+    );
     setRoundOneConfirmed(false);
     setRoundTwoConfirmed(false);
     setFinalReady(false);
@@ -572,6 +578,22 @@ export default function App() {
         const members = [...team.members];
         members[memberIndex] = value;
 
+        return { ...team, members };
+      })
+    );
+    setFinalTeams((current) =>
+      current.map((team) => {
+        if (team.id !== teamId) return team;
+        const members = [...team.members];
+        members[memberIndex] = value;
+        return { ...team, members };
+      })
+    );
+    setSuperFinalTeams((current) =>
+      current.map((team) => {
+        if (team.id !== teamId) return team;
+        const members = [...team.members];
+        members[memberIndex] = value;
         return { ...team, members };
       })
     );
@@ -846,6 +868,8 @@ export default function App() {
       return;
     }
 
+    const currentTeamsById = new Map(teams.map((team) => [team.id, team]));
+    setFinalTeams(finalTeams.map((team) => currentTeamsById.get(team.id)!));
     setFinalReady(true);
     logAction("Состав финала подтверждён");
   }
