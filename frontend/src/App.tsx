@@ -269,9 +269,15 @@ export default function App() {
   const [votingRoom, setVotingRoom] = useState("01");
   const [votesVisible, setVotesVisible] = useState(false);
 
-  const [finalTeams, setFinalTeams] = useState<Team[]>([]);
-  const [finalReady, setFinalReady] = useState(false);
-  const [superFinalTeams, setSuperFinalTeams] = useState<Team[]>([]);
+  const [finalTeams, setFinalTeams] = useState<Team[]>(() =>
+    loadData("law-arena-final-teams-v2", [])
+  );
+  const [finalReady, setFinalReady] = useState<boolean>(() =>
+    loadData("law-arena-final-ready-v2", false)
+  );
+  const [superFinalTeams, setSuperFinalTeams] = useState<Team[]>(() =>
+    loadData("law-arena-super-final-teams-v2", [])
+  );
 
   const [newTeamName, setNewTeamName] = useState("");
   const [newTeamRoom, setNewTeamRoom] = useState("01");
@@ -340,6 +346,18 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("law-arena-history-v2", JSON.stringify(history));
   }, [history]);
+
+  useEffect(() => {
+    localStorage.setItem("law-arena-final-teams-v2", JSON.stringify(finalTeams));
+  }, [finalTeams]);
+
+  useEffect(() => {
+    localStorage.setItem("law-arena-final-ready-v2", JSON.stringify(finalReady));
+  }, [finalReady]);
+
+  useEffect(() => {
+    localStorage.setItem("law-arena-super-final-teams-v2", JSON.stringify(superFinalTeams));
+  }, [superFinalTeams]);
 
   useEffect(() => {
     localStorage.setItem("law-arena-timers-v2", JSON.stringify(timers));
@@ -498,6 +516,7 @@ export default function App() {
     ]);
     setRoundOneConfirmed(false);
     setRoundTwoConfirmed(false);
+    setFinalReady(false);
 
     logAction(`Добавлена команда «${name}»`);
     setNewTeamName("");
@@ -525,6 +544,7 @@ export default function App() {
     setSuperFinalTeams((current) =>
       current.filter((item) => item.id !== id)
     );
+    setFinalReady(false);
 
     logAction(`Удалена команда «${team.name}»`);
   }
@@ -535,8 +555,15 @@ export default function App() {
         team.id === id ? { ...team, ...changes } : team
       )
     );
+    setFinalTeams((current) =>
+      current.map((team) => team.id === id ? { ...team, ...changes } : team)
+    );
+    setSuperFinalTeams((current) =>
+      current.map((team) => team.id === id ? { ...team, ...changes } : team)
+    );
     setRoundOneConfirmed(false);
     setRoundTwoConfirmed(false);
+    setFinalReady(false);
   }
 
   function updateTeamMember(
@@ -554,8 +581,25 @@ export default function App() {
         return { ...team, members };
       })
     );
+    setFinalTeams((current) =>
+      current.map((team) => {
+        if (team.id !== teamId) return team;
+        const members = [...team.members];
+        members[memberIndex] = value;
+        return { ...team, members };
+      })
+    );
+    setSuperFinalTeams((current) =>
+      current.map((team) => {
+        if (team.id !== teamId) return team;
+        const members = [...team.members];
+        members[memberIndex] = value;
+        return { ...team, members };
+      })
+    );
     setRoundOneConfirmed(false);
     setRoundTwoConfirmed(false);
+    setFinalReady(false);
   }
 
   function addTeamMember(teamId: number) {
@@ -801,9 +845,12 @@ export default function App() {
   // ФИНАЛ
 
   function randomizeFinal() {
-    const shuffled = [...teams]
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 8);
+    if (teams.length < 8) {
+      alert("Для формирования финала необходимо не менее 8 команд.");
+      return;
+    }
+
+    const shuffled = shuffleArray(teams).slice(0, 8);
 
     setFinalTeams(shuffled);
     setFinalReady(false);
@@ -813,11 +860,16 @@ export default function App() {
   }
 
   function confirmFinal() {
-    if (finalTeams.length !== 8) {
-      alert("Для финала необходимо выбрать 8 команд.");
+    const uniqueTeamIds = new Set(finalTeams.map((team) => team.id));
+    const currentTeamIds = new Set(teams.map((team) => team.id));
+    if (finalTeams.length !== 8 || uniqueTeamIds.size !== 8 ||
+        finalTeams.some((team) => !currentTeamIds.has(team.id))) {
+      alert("Для финала необходимо выбрать 8 разных команд, которые есть в текущем списке.");
       return;
     }
 
+    const currentTeamsById = new Map(teams.map((team) => [team.id, team]));
+    setFinalTeams(finalTeams.map((team) => currentTeamsById.get(team.id)!));
     setFinalReady(true);
     logAction("Состав финала подтверждён");
   }
