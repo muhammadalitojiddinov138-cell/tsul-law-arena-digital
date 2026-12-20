@@ -232,6 +232,7 @@ const patterns: Array<[RegExp, (match: string, ...groups: string[]) => string]> 
   [/^СЦЕНАРИЙ \/ ИГРА (\d+)$/, (_match, n) => "SSENARIY / O‘YIN " + n],
   [/^(\d+) \/ 5 команд$/, (_match, n) => n + " / 5 ta jamoa"],
   [/^Показано: (\d+) из (\d+)$/, (_match, n, total) => "Ko‘rsatilmoqda: " + n + " / " + total],
+  [/^Выбрано: (\d+) \/ 8$/, (_match, n) => "Tanlandi: " + n + " / 8"],
   [/^Удалить команду «(.+)»\?$/, (_match, name) => "«" + name + "» jamoasini o‘chirasizmi?"],
   [/^Назначения для игры (\d+) уже подтверждены\. Сначала разблокируйте их\.$/, (_match, n) => n + "-o‘yin ssenariylari tasdiqlangan. Avval ularni qulfdan chiqaring."],
   [/^Подтвердить назначение сценариев для игры (\d+)\? После этого изменения будут заблокированы\.$/, (_match, n) => n + "-o‘yin ssenariylari tayinlansinmi? Shundan so‘ng o‘zgartirishlar bloklanadi."],
