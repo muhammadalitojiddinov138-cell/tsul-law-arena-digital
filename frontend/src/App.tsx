@@ -844,19 +844,25 @@ export default function App() {
 
   // ФИНАЛ
 
-  function randomizeFinal() {
-    if (teams.length < 8) {
-      alert("Для формирования финала необходимо не менее 8 команд.");
+  function toggleFinalist(teamId: number, checked: boolean) {
+    if (finalReady) return;
+
+    const selectedTeam = teams.find((team) => team.id === teamId);
+    if (!selectedTeam) return;
+
+    if (checked && finalTeams.length >= 8) {
+      alert("В финал можно выбрать не более 8 команд.");
       return;
     }
 
-    const shuffled = shuffleArray(teams).slice(0, 8);
-
-    setFinalTeams(shuffled);
-    setFinalReady(false);
+    setFinalTeams((current) => checked
+      ? [...current.filter((team) => team.id !== teamId), selectedTeam]
+      : current.filter((team) => team.id !== teamId)
+    );
     setSuperFinalTeams([]);
-
-    logAction("Сформирован предварительный состав финала");
+    logAction(checked
+      ? `Команда «${selectedTeam.name}» добавлена в состав финала`
+      : `Команда «${selectedTeam.name}» исключена из состава финала`);
   }
 
   function confirmFinal() {
@@ -2085,28 +2091,61 @@ export default function App() {
         <section className="panel">
           <div className="section-title">
             <div>
-              <h2>Формирование финала</h2>
+              <h2>Выбор команд-финалистов</h2>
               <p className="muted">
-                Восемь команд, две группы по четыре команды
+                Отметьте команды, которые прошли в финал по итогам предыдущих этапов. Выберите ровно 8 команд.
               </p>
             </div>
 
-            <span
-              className={finalReady ? "status-pill" : "warning-pill"}
-            >
-              {finalReady
-                ? "Состав подтверждён"
-                : "Предварительный состав"}
+            <span className={finalReady ? "status-pill" : "warning-pill"}>
+              {finalReady ? "Состав подтверждён" : `Выбрано: ${finalTeams.length} / 8`}
             </span>
+          </div>
+
+          <div className="finalist-selection-list" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, margin: "18px 0 22px" }}>
+            {teams.map((team) => {
+              const selected = finalTeams.some((item) => item.id === team.id);
+              return (
+                <label key={team.id} className="finalist-option" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", border: selected ? "1px solid var(--accent, #c9a85c)" : "1px solid var(--border, #d8dce3)", borderRadius: 10, background: selected ? "rgba(201,168,92,.10)" : "transparent", cursor: finalReady ? "not-allowed" : "pointer", opacity: finalReady ? .8 : 1 }}>
+                  <input
+                    type="checkbox"
+                    checked={selected}
+                    disabled={finalReady}
+                    onChange={(event) => toggleFinalist(team.id, event.target.checked)}
+                    style={{ width: 18, height: 18, accentColor: "var(--accent, #c9a85c)" }}
+                  />
+                  <span style={{ fontWeight: 600 }}>{team.name}</span>
+                  {selected && <span style={{ marginLeft: "auto", fontSize: 12, opacity: .75 }}>В финале</span>}
+                </label>
+              );
+            })}
           </div>
 
           <div className="button-row">
             <button
               className="secondary-button"
-              onClick={randomizeFinal}
+              disabled={finalReady || finalTeams.length === 0}
+              onClick={() => {
+                setFinalTeams([]);
+                setSuperFinalTeams([]);
+                logAction("Выбор команд-финалистов очищен");
+              }}
             >
-              Выбрать 8 команд случайно
+              Очистить выбор
             </button>
+
+            {finalReady && (
+              <button
+                className="secondary-button"
+                onClick={() => {
+                  setFinalReady(false);
+                  setSuperFinalTeams([]);
+                  logAction("Состав финала разблокирован для изменений");
+                }}
+              >
+                Изменить состав
+              </button>
+            )}
 
             <button
               className="primary-button"
@@ -2117,38 +2156,32 @@ export default function App() {
             </button>
           </div>
 
-          {finalTeams.length > 0 && (
+          {finalTeams.length === 8 && (
             <div className="final-groups">
               <div className="final-group">
                 <h3>Группа A</h3>
-
                 {groupA.map((team) => (
-                  <div className="team-chip" key={team.id}>
-                    {team.name}
-                  </div>
+                  <div className="team-chip" key={team.id}>{team.name}</div>
                 ))}
               </div>
-
               <div className="final-group">
                 <h3>Группа B</h3>
-
                 {groupB.map((team) => (
-                  <div className="team-chip" key={team.id}>
-                    {team.name}
-                  </div>
+                  <div className="team-chip" key={team.id}>{team.name}</div>
                 ))}
               </div>
             </div>
+          )}
+
+          {finalTeams.length !== 8 && (
+            <p className="muted small">После выбора восьми команд они автоматически распределятся: первые четыре — группа A, следующие четыре — группа B.</p>
           )}
         </section>
 
         <section className="panel">
           <h2>Суперфинал</h2>
-
           <p className="muted">
-            По регламенту в суперфинал проходят две лучшие команды
-            из каждой группы. Пока выбор финалистов выполняется
-            вручную после подтверждения результатов.
+            После подтверждения состава нажмите кнопку, чтобы подготовить предварительный список: в него попадут первые две команды каждой группы. Перед утверждением сверьте его с судейскими протоколами.
           </p>
 
           <button
@@ -2163,19 +2196,15 @@ export default function App() {
             <div className="final-groups">
               <div className="final-group">
                 <h3>Предварительные участники суперфинала</h3>
-
                 {superFinalTeams.map((team) => (
-                  <div className="team-chip" key={team.id}>
-                    {team.name}
-                  </div>
+                  <div className="team-chip" key={team.id}>{team.name}</div>
                 ))}
               </div>
             </div>
           )}
 
           <p className="muted small">
-            Автоматическое определение двух лучших команд пока не
-            реализовано: судейские оценки остаются бумажными.
+            Автоматического подсчёта судейских оценок нет. Предварительный список необходимо проверить по бумажным протоколам.
           </p>
         </section>
       </>
