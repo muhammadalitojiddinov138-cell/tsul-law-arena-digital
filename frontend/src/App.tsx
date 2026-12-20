@@ -44,6 +44,7 @@ type Timer = {
   seconds: number;
   running: boolean;
   phase: number;
+  endsAt?: number;
 };
 
 const PAGES: Page[] = [
@@ -447,32 +448,26 @@ export default function App() {
     previousTimers.current = timers;
   }, [timers]);
 
+  // Рассчитываем остаток от абсолютного времени окончания, а не от тиков интервала.
+  // Поэтому таймер не отстаёт, когда вкладка работает в фоне или браузер занят.
   useEffect(() => {
     const interval = window.setInterval(() => {
+      const now = Date.now();
       setTimers((current) => {
+        let changed = false;
         const updated = { ...current };
-
-        Object.keys(updated).forEach((roomId) => {
-          const timer = updated[roomId];
-
-          if (timer.running && timer.seconds > 1) {
-            updated[roomId] = {
-              ...timer,
-              seconds: timer.seconds - 1,
-            };
-          } else if (timer.running && timer.seconds <= 1) {
-            updated[roomId] = {
-              ...timer,
-              running: false,
-              seconds: 0,
-            };
+        Object.entries(current).forEach(([roomId, timer]) => {
+          if (!timer.running) return;
+          const endsAt = timer.endsAt ?? (now + Math.max(0, timer.seconds) * 1000);
+          const remaining = Math.max(0, Math.ceil((endsAt - now) / 1000));
+          if (timer.endsAt !== endsAt || timer.seconds !== remaining || (remaining === 0 && timer.running)) {
+            changed = true;
+            updated[roomId] = { ...timer, endsAt, seconds: remaining, running: remaining > 0 };
           }
         });
-
-        return updated;
+        return changed ? updated : current;
       });
-    }, 1000);
-
+    }, 200);
     return () => window.clearInterval(interval);
   }, []);
 
@@ -1915,19 +1910,19 @@ export default function App() {
           <div className="button-row center">
             <button
               className="primary-button"
-              onClick={() => updateTimer(selectedRoom, { running: true })}
+              onClick={() => updateTimer(selectedRoom, { running: true, endsAt: Date.now() + activeTimer.seconds * 1000 })}
               disabled={activeTimer.running || activeTimer.seconds === 0}
             >Старт</button>
             <button
               className="secondary-button"
-              onClick={() => updateTimer(selectedRoom, { running: false })}
+              onClick={() => updateTimer(selectedRoom, { running: false, seconds: activeTimer.endsAt ? Math.max(0, Math.ceil((activeTimer.endsAt - Date.now()) / 1000)) : activeTimer.seconds, endsAt: undefined })}
               disabled={!activeTimer.running}
             >Пауза</button>
             <button
               className="secondary-button"
               onClick={() => {
                 if (!window.confirm(`Сбросить таймер аудитории ${selectedRoom}?`)) return;
-                updateTimer(selectedRoom, { seconds: currentPhase.seconds, running: false });
+                updateTimer(selectedRoom, { seconds: currentPhase.seconds, running: false, endsAt: undefined });
                 logAction(`Таймер аудитории ${selectedRoom} сброшен`);
               }}
             >Сбросить</button>
@@ -1936,7 +1931,7 @@ export default function App() {
               onClick={() => {
                 if (!window.confirm("Перейти к следующему этапу? Текущий таймер будет остановлен.")) return;
                 const nextPhase = (activeTimer.phase + 1) % PHASES.length;
-                updateTimer(selectedRoom, { phase: nextPhase, seconds: PHASES[nextPhase].seconds, running: false });
+                updateTimer(selectedRoom, { phase: nextPhase, seconds: PHASES[nextPhase].seconds, running: false, endsAt: undefined });
                 logAction(`Аудитория ${selectedRoom}: переход к этапу «${PHASES[nextPhase].name}»`);
               }}
             >Следующий этап →</button>
@@ -1979,7 +1974,7 @@ export default function App() {
                 key={phase.name}
                 onClick={() => {
                   if (!window.confirm(`Установить этап «${phase.name}»? Текущий отсчёт остановится.`)) return;
-                  updateTimer(selectedRoom, { phase: index, seconds: phase.seconds, running: false });
+                  updateTimer(selectedRoom, { phase: index, seconds: phase.seconds, running: false, endsAt: undefined });
                   logAction(`Аудитория ${selectedRoom}: установлен этап «${phase.name}»`);
                 }}
               >
