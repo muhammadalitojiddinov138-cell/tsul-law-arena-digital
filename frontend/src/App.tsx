@@ -2127,7 +2127,27 @@ export default function App() {
 
   // ГОЛОСОВАНИЕ
 
+  function participantVotingUrl(roomId = votingRoom) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("display");
+    url.searchParams.set("vote", roomId);
+    url.searchParams.set("lang", language);
+    return url.toString();
+  }
+
+  async function copyVotingUrl() {
+    const url = participantVotingUrl();
+    try {
+      await navigator.clipboard.writeText(url);
+      setVotingMessage("Ссылка для участников скопирована.");
+    } catch {
+      window.prompt("Скопируйте ссылку для участников:", url);
+    }
+  }
+
   function renderVoting() {
+    const participantUrl = participantVotingUrl();
+    const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&data=${encodeURIComponent(participantUrl)}`;
     return (
       <>
         <PageHeading
@@ -2157,8 +2177,31 @@ export default function App() {
             <button className="secondary-button" disabled={votingOpen || !adminToken.trim()} onClick={() => void adminVotingAction("results")}>Показать результаты</button>
           </div>
 
+          <style>{`
+            .voting-share { display:grid; grid-template-columns:minmax(0,1fr) 220px; gap:22px; align-items:center; margin-top:18px; padding:20px; border:1px solid var(--border); border-radius:14px; background:var(--surface-soft, rgba(127,127,127,.04)); }
+            .voting-share-copy { min-width:0; }
+            .voting-share-copy code { display:block; overflow-wrap:anywhere; margin:10px 0 14px; padding:12px; border-radius:9px; background:var(--surface, rgba(127,127,127,.08)); font-size:12px; }
+            .voting-qr-card { display:flex; flex-direction:column; align-items:center; gap:7px; padding:12px; border-radius:12px; background:#fff; color:#152238; text-align:center; }
+            .voting-qr-card img { display:block; width:180px; height:180px; object-fit:contain; }
+            @media (max-width:640px) { .voting-share { grid-template-columns:1fr; } .voting-qr-card { justify-self:start; } }
+          `}</style>
           <p className="muted" role="status">{votingMessage}</p>
-          <div className="notice">Ссылка для участников: <strong>{window.location.origin}/?vote={votingRoom}&lang={language}</strong></div>
+          <div className="voting-share">
+            <div className="voting-share-copy">
+              <span className="eyebrow">ССЫЛКА ДЛЯ УЧАСТНИКОВ</span>
+              <code>{participantUrl}</code>
+              <div className="button-row">
+                <button className="secondary-button" type="button" onClick={() => void copyVotingUrl()}>Скопировать ссылку</button>
+                <button className="secondary-button" type="button" onClick={() => window.open(participantUrl, "_blank", "noopener,noreferrer")}>Открыть страницу</button>
+              </div>
+              <p className="muted small">Отсканируйте QR-код или отправьте ссылку представителям команд этой аудитории.</p>
+            </div>
+            <div className="voting-qr-card">
+              <img src={qrImageUrl} alt={`QR-код для голосования в аудитории ${votingRoom}`} width="180" height="180" loading="lazy" />
+              <strong>Аудитория {votingRoom}</strong>
+              <span className="muted small">QR-код голосования</span>
+            </div>
+          </div>
           {votesVisible && (
             <div className="notice">
               <h3>Результаты голосования</h3>
