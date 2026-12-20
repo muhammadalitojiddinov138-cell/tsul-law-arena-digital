@@ -380,8 +380,10 @@ export default function App() {
   }, [superFinalTeams]);
 
   useEffect(() => {
+    // Participant displays are read-only: only the admin controller writes timer state.
+    if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-timers-v2", JSON.stringify(timers));
-  }, [timers]);
+  }, [timers, isParticipantDisplay]);
 
   useEffect(() => {
     localStorage.setItem("law-arena-active-teams-v2", JSON.stringify(activeTeamByRoom));
@@ -437,6 +439,7 @@ export default function App() {
   }, [roundTwoConfirmed]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     Object.entries(timers).forEach(([roomId, timer]) => {
       const previous = previousTimers.current[roomId];
       if (previous && previous.seconds > 0 && timer.seconds === 0) {
@@ -451,6 +454,8 @@ export default function App() {
   // Рассчитываем остаток от абсолютного времени окончания, а не от тиков интервала.
   // Поэтому таймер не отстаёт, когда вкладка работает в фоне или браузер занят.
   useEffect(() => {
+    // Only the admin tab advances the clock; all display tabs receive storage updates.
+    if (isParticipantDisplay) return;
     const interval = window.setInterval(() => {
       const now = Date.now();
       setTimers((current) => {
