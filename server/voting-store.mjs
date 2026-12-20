@@ -1,17 +1,20 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const emptyState = () => ({ version: 1, teams: [], rooms: {}, updatedAt: null });
 
-export function hashPin(pin) {
-  return createHash("sha256").update(String(pin).trim()).digest("hex");
+function createPinCredentials(pin) {
+  const pinSalt = randomBytes(16).toString("hex");
+  const pinHash = scryptSync(String(pin).trim(), pinSalt, 32).toString("hex");
+  return { pinSalt, pinHash };
 }
 
-function safeEqual(left, right) {
-  const a = Buffer.from(String(left));
-  const b = Buffer.from(String(right));
-  return a.length === b.length && timingSafeEqual(a, b);
+function verifyPin(pin, team) {
+  if (!team.pinSalt || !team.pinHash) return false;
+  const candidate = scryptSync(String(pin).trim(), team.pinSalt, 32);
+  const stored = Buffer.from(team.pinHash, "hex");
+  return candidate.length === stored.length && timingSafeEqual(candidate, stored);
 }
 
 export class VotingStore {
@@ -62,11 +65,10 @@ export class VotingStore {
       if (!Number.isSafeInteger(id) || id <= 0 || !name || !rooms.has(room) || pin.length < 6 || pin.length > 80) {
         throw new Error("Проверьте ID, название, аудиторию и PIN каждой команды.");
       }
-      const pinHash = hashPin(pin);
-      if (seenIds.has(id) || seenPins.has(pinHash)) throw new Error("ID команд и PIN-коды должны быть уникальными.");
+      if (seenIds.has(id) || seenPins.has(pin)) throw new Error("ID команд и PIN-коды должны быть уникальными.");
       seenIds.add(id);
-      seenPins.add(pinHash);
-      return { id, name, room, pinHash };
+      seenPins.add(pin);
+      return { id, name, room, ...createPinCredentials(pin) };
     });
     this.state.teams = normalized;
     for (const roomId of rooms) {
@@ -117,7 +119,7 @@ export class VotingStore {
   vote(roomId, pin, candidateTeamId) {
     const room = this.requireRoom(roomId);
     if (!room.open) throw new Error("Голосование сейчас закрыто.");
-    const voter = this.state.teams.find((team) => safeEqual(team.pinHash, hashPin(pin)));
+    const voter = this.state.teams.find((team) => verifyPin(pin, team));
     if (!voter) throw new Error("Неверный PIN-код.");
     if (voter.room !== String(roomId)) throw new Error("Этот PIN-код не относится к выбранной аудитории.");
     const candidate = this.state.teams.find((team) => team.id === Number(candidateTeamId) && team.room === String(roomId));
@@ -146,7 +148,7 @@ export class VotingStore {
 
   participantOptions(roomId, pin) {
     const room = this.requireRoom(roomId);
-    const voter = this.state.teams.find((team) => safeEqual(team.pinHash, hashPin(pin)));
+    const voter = this.state.teams.find((team) => verifyPin(pin, team));
     if (!voter || voter.room !== String(roomId)) throw new Error("Неверный PIN-код для этой аудитории.");
     if (Object.hasOwn(room.votes, String(voter.id))) throw new Error("От этой команды голос уже принят.");
     return {
