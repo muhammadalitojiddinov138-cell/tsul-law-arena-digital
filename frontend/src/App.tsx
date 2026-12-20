@@ -1898,7 +1898,12 @@ export default function App() {
           </div>
 
           <div className="button-row" style={{ justifyContent: "flex-end", marginTop: 14 }}>
-            <button className="secondary-button" onClick={() => window.open(`?display=${encodeURIComponent(selectedRoom)}`, "_blank", "noopener,noreferrer")}>
+            <button className="secondary-button" onClick={() => {
+                // Preserve StackBlitz/preview query parameters while adding the participant room.
+                const displayUrl = new URL(window.location.href);
+                displayUrl.searchParams.set("display", selectedRoom);
+                window.open(displayUrl.toString(), "_blank", "noopener,noreferrer");
+              }}>
               Открыть экран участников ↗
             </button>
           </div>
