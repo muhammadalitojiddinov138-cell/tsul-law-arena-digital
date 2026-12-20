@@ -9,6 +9,20 @@ const port = Number(process.env.PORT || 4174);
 const adminToken = process.env.LAW_ARENA_ADMIN_TOKEN || "";
 const store = new VotingStore(process.env.LAW_ARENA_DATA_FILE || path.join(here, "data", "voting.json"));
 
+const participantRateLimits = new Map();
+function allowParticipantRequest(request) {
+  const key = request.socket.remoteAddress || "unknown";
+  const now = Date.now();
+  const recent = (participantRateLimits.get(key) || []).filter((time) => now - time < 60_000);
+  if (recent.length >= 60) {
+    participantRateLimits.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  participantRateLimits.set(key, recent);
+  return true;
+}
+
 function equalSecret(candidate, expected) {
   const a = Buffer.from(String(candidate || ""));
   const b = Buffer.from(String(expected || ""));
@@ -78,12 +92,14 @@ const server = createServer(async (request, response) => {
 
     const optionsMatch = url.pathname.match(/^\/api\/rooms\/([^/]+)\/options$/);
     if (optionsMatch && method === "POST") {
+      if (!allowParticipantRequest(request)) return send(response, 429, { error: "Слишком много запросов. Попробуйте позже." });
       const body = await readBody(request);
       return send(response, 200, store.participantOptions(decodeURIComponent(optionsMatch[1]), body.pin));
     }
 
     const voteMatch = url.pathname.match(/^\/api\/rooms\/([^/]+)\/vote$/);
     if (voteMatch && method === "POST") {
+      if (!allowParticipantRequest(request)) return send(response, 429, { error: "Слишком много запросов. Попробуйте позже." });
       const body = await readBody(request);
       const result = store.vote(decodeURIComponent(voteMatch[1]), body.pin, body.candidateTeamId);
       await store.save();
