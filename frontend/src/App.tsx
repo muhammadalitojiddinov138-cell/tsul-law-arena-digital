@@ -325,6 +325,15 @@ export default function App() {
   const previousTimers = useRef<Record<string, Timer>>(timers);
 
   useEffect(() => {
+    let active = true;
+    fetch(`/api/rooms/${encodeURIComponent(votingRoom)}/status`)
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => { if (active && result) setVotingOpen(Boolean(result.open)); })
+      .catch(() => { if (active) setVotingOpen(false); });
+    return () => { active = false; };
+  }, [votingRoom]);
+
+  useEffect(() => {
     localStorage.setItem("law-arena-teams-v2", JSON.stringify(teams));
   }, [teams]);
 
