@@ -1,0 +1,27 @@
+name: Server tests
+
+on:
+  push:
+    branches:
+      - main
+      - feature/server-voting-foundation
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "server/**"
+      - ".github/workflows/server-tests.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run voting API tests
+        run: npm test
+        working-directory: server

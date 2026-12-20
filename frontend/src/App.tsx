@@ -265,9 +265,19 @@ export default function App() {
   );
   const displayRoomId = new URLSearchParams(window.location.search).get("display");
   const isParticipantDisplay = displayRoomId !== null;
+  const voteRoomId = new URLSearchParams(window.location.search).get("vote");
+  const isParticipantVote = voteRoomId !== null;
   const [votingOpen, setVotingOpen] = useState(false);
   const [votingRoom, setVotingRoom] = useState("01");
   const [votesVisible, setVotesVisible] = useState(false);
+  const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem("law-arena-admin-token") || "");
+  const [votingResults, setVotingResults] = useState<Array<{ teamId: number; teamName: string; votes: number }>>([]);
+  const [votingMessage, setVotingMessage] = useState("");
+  const [participantPin, setParticipantPin] = useState("");
+  const [participantOptions, setParticipantOptions] = useState<{ voterTeam: string; candidates: Array<{ id: number; name: string }>; open: boolean } | null>(null);
+  const [participantCandidate, setParticipantCandidate] = useState("");
+  const [participantMessage, setParticipantMessage] = useState("");
+  const [participantLoading, setParticipantLoading] = useState(false);
 
   const [finalTeams, setFinalTeams] = useState<Team[]>(() =>
     loadData("law-arena-final-teams-v2", [])
@@ -313,6 +323,15 @@ export default function App() {
   );
 
   const previousTimers = useRef<Record<string, Timer>>(timers);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/rooms/${encodeURIComponent(votingRoom)}/status`)
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => { if (active && result) setVotingOpen(Boolean(result.open)); })
+      .catch(() => { if (active) setVotingOpen(false); });
+    return () => { active = false; };
+  }, [votingRoom]);
 
   useEffect(() => {
     localStorage.setItem("law-arena-teams-v2", JSON.stringify(teams));
@@ -1978,6 +1997,129 @@ export default function App() {
     );
   }
 
+  // СЕРВЕРНОЕ ГОЛОСОВАНИЕ
+
+  async function votingApi(path: string, options: RequestInit = {}) {
+    const response = await fetch(path, {
+      ...options,
+      headers: { "content-type": "application/json", ...(options.headers || {}) },
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || "Не удалось выполнить запрос.");
+    return payload;
+  }
+
+  function adminHeaders() {
+    return { Authorization: `Bearer ${adminToken.trim()}` };
+  }
+
+  async function syncVotingTeams() {
+    if (!adminToken.trim()) throw new Error("Введите ключ администратора.");
+    return votingApi("/api/admin/sync", {
+      method: "POST",
+      headers: adminHeaders(),
+      body: JSON.stringify({
+        teams: teams.map(({ id, name, room, pin }) => ({ id, name, room, pin })),
+        roomIds: rooms.map((room) => room.id),
+      }),
+    });
+  }
+
+  async function adminVotingAction(action: "open" | "close" | "results") {
+    try {
+      setVotingMessage("Выполняется запрос...");
+      sessionStorage.setItem("law-arena-admin-token", adminToken.trim());
+      if (action === "open") await syncVotingTeams();
+      const result = await votingApi(`/api/admin/rooms/${encodeURIComponent(votingRoom)}/${action}`, {
+        method: "POST",
+        headers: adminHeaders(),
+      });
+      setVotingOpen(Boolean(result.open));
+      if (action === "results") {
+        setVotesVisible(true);
+        setVotingResults(result.results || []);
+        setVotingMessage(`Голосов принято: ${result.totalVotes ?? 0}`);
+      } else {
+        setVotesVisible(false);
+        setVotingResults([]);
+        setVotingMessage(action === "open" ? "Голосование открыто на сервере." : "Голосование закрыто на сервере.");
+      }
+      logAction(`Серверное голосование: ${action} — аудитория ${votingRoom}`);
+    } catch (error) {
+      setVotingMessage(error instanceof Error ? error.message : "Ошибка подключения к серверу.");
+    }
+  }
+
+  async function loadParticipantVotingOptions() {
+    if (!voteRoomId) return;
+    setParticipantLoading(true);
+    setParticipantMessage("");
+    try {
+      const result = await votingApi(`/api/rooms/${encodeURIComponent(voteRoomId)}/options`, {
+        method: "POST",
+        body: JSON.stringify({ pin: participantPin.trim() }),
+      });
+      setParticipantOptions(result);
+      setParticipantCandidate("");
+      if (!result.open) setParticipantMessage("Голосование пока закрыто.");
+    } catch (error) {
+      setParticipantOptions(null);
+      setParticipantMessage(error instanceof Error ? error.message : "Не удалось проверить PIN-код.");
+    } finally {
+      setParticipantLoading(false);
+    }
+  }
+
+  async function submitParticipantVote() {
+    if (!voteRoomId || !participantCandidate) return;
+    setParticipantLoading(true);
+    try {
+      const result = await votingApi(`/api/rooms/${encodeURIComponent(voteRoomId)}/vote`, {
+        method: "POST",
+        body: JSON.stringify({ pin: participantPin.trim(), candidateTeamId: Number(participantCandidate) }),
+      });
+      setParticipantOptions(null);
+      setParticipantMessage(result.message || "Голос принят.");
+    } catch (error) {
+      setParticipantMessage(error instanceof Error ? error.message : "Не удалось отправить голос.");
+    } finally {
+      setParticipantLoading(false);
+    }
+  }
+
+  function renderParticipantVoting() {
+    return (
+      <div style={{ minHeight: "100vh", background: "radial-gradient(circle at top, #183354 0%, #09182b 48%, #050d18 100%)", color: "#fff", padding: "clamp(20px, 5vw, 56px)", fontFamily: "Arial, sans-serif" }}>
+        <main style={{ maxWidth: 560, margin: "8vh auto", background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.14)", borderRadius: 24, padding: "clamp(24px, 5vw, 42px)" }}>
+          <div style={{ color: "#e5c36e", letterSpacing: 3, fontWeight: 800 }}>TSUL LAW ARENA</div>
+          <h1 style={{ fontSize: 32, marginBottom: 8 }}>Голосование команды</h1>
+          <p style={{ color: "#b8c7d8" }}>Аудитория {voteRoomId}</p>
+          <label style={{ display: "block", margin: "24px 0 8px" }}>PIN-код команды</label>
+          <input value={participantPin} onChange={(event) => setParticipantPin(event.target.value)} placeholder="LA-001-1234" autoComplete="one-time-code" style={{ width: "100%", boxSizing: "border-box", padding: 14, borderRadius: 10, border: "1px solid #63758b", background: "#0c1b2d", color: "#fff", fontSize: 18 }} />
+          <button disabled={participantLoading || !participantPin.trim()} onClick={() => void loadParticipantVotingOptions()} style={{ width: "100%", marginTop: 12, padding: 14, border: 0, borderRadius: 10, background: "#e5c36e", color: "#101827", fontWeight: 800, cursor: "pointer" }}>{participantLoading ? "Проверка..." : "Продолжить"}</button>
+          {participantOptions && (
+            <section style={{ marginTop: 24 }}>
+              <p>Вы вошли как <strong>{participantOptions.voterTeam}</strong>.</p>
+              {participantOptions.open ? (
+                <>
+                  <label style={{ display: "block", marginBottom: 8 }}>Выберите команду</label>
+                  <select value={participantCandidate} onChange={(event) => setParticipantCandidate(event.target.value)} style={{ width: "100%", padding: 14, borderRadius: 10, background: "#0c1b2d", color: "#fff", border: "1px solid #63758b" }}>
+                    <option value="">Выберите команду</option>
+                    {participantOptions.candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
+                  </select>
+                  <button disabled={participantLoading || !participantCandidate} onClick={() => void submitParticipantVote()} style={{ width: "100%", marginTop: 12, padding: 14, border: 0, borderRadius: 10, background: "#e5c36e", color: "#101827", fontWeight: 800, cursor: "pointer" }}>Отправить голос</button>
+                </>
+              ) : <p>Голосование пока закрыто. Дождитесь команды ведущего.</p>}
+            </section>
+          )}
+          {participantMessage && <p role="status" style={{ marginTop: 18, color: "#e5c36e" }}>{participantMessage}</p>}
+          <p style={{ color: "#8799ad", fontSize: 12, marginTop: 28 }}>Один голос от каждой команды. За свою команду голосовать нельзя.</p>
+          <div style={{ display: "flex", gap: 8, marginTop: 18 }}><button onClick={() => setLanguage("ru")}>RU</button><button onClick={() => setLanguage("uz")}>UZ</button></div>
+        </main>
+      </div>
+    );
+  }
+
   // ГОЛОСОВАНИЕ
 
   function renderVoting() {
@@ -1989,85 +2131,33 @@ export default function App() {
         />
 
         <section className="panel">
-          <label>Аудитория</label>
+          <label>Ключ администратора API</label>
+          <input type="password" value={adminToken} onChange={(event) => setAdminToken(event.target.value)} placeholder="LAW_ARENA_ADMIN_TOKEN" autoComplete="off" />
+          <p className="muted">Ключ хранится только в текущей сессии браузера. Не отправляйте его участникам и не добавляйте в репозиторий.</p>
 
-          <select
-            value={votingRoom}
-            onChange={(event) => setVotingRoom(event.target.value)}
-          >
-            {rooms.map((room) => (
-              <option key={room.id} value={room.id}>
-                {room.name}
-              </option>
-            ))}
+          <label>Аудитория</label>
+          <select value={votingRoom} onChange={(event) => { setVotingRoom(event.target.value); setVotingResults([]); setVotesVisible(false); }}>
+            {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
           </select>
 
           <div className="voting-status">
-            <span
-              className={votingOpen ? "status-pill" : "warning-pill"}
-            >
-              {votingOpen
-                ? "Голосование открыто"
-                : "Голосование закрыто"}
-            </span>
-
-            <h2>
-              {votingOpen
-                ? "Приём голосов активен"
-                : "Ожидание запуска"}
-            </h2>
-
-            <p className="muted">
-              В этой версии панель управляет состоянием голосования.
-              Приём реальных голосов и QR-коды подключим через сервер.
-            </p>
+            <span className={votingOpen ? "status-pill" : "warning-pill"}>{votingOpen ? "Голосование открыто" : "Голосование закрыто"}</span>
+            <h2>{votingOpen ? "Приём голосов активен" : "Ожидание запуска"}</h2>
+            <p className="muted">Перед открытием список команд и PIN-коды синхронизируются с сервером. Каждая команда может проголосовать один раз за другую команду своей аудитории.</p>
           </div>
 
           <div className="button-row">
-            <button
-              className="primary-button"
-              disabled={votingOpen}
-              onClick={() => {
-                setVotingOpen(true);
-                setVotesVisible(false);
-                logAction(
-                  `Голосование открыто в аудитории ${votingRoom}`
-                );
-              }}
-            >
-              Открыть голосование
-            </button>
-
-            <button
-              className="secondary-button"
-              disabled={!votingOpen}
-              onClick={() => {
-                setVotingOpen(false);
-                logAction(
-                  `Голосование закрыто в аудитории ${votingRoom}`
-                );
-              }}
-            >
-              Закрыть голосование
-            </button>
-
-            <button
-              className="secondary-button"
-              onClick={() => {
-                setVotesVisible(true);
-                logAction(
-                  "Результаты голосования разрешено показывать"
-                );
-              }}
-            >
-              Показать результаты
-            </button>
+            <button className="primary-button" disabled={votingOpen || !adminToken.trim()} onClick={() => void adminVotingAction("open")}>Открыть голосование</button>
+            <button className="secondary-button" disabled={!votingOpen || !adminToken.trim()} onClick={() => void adminVotingAction("close")}>Закрыть голосование</button>
+            <button className="secondary-button" disabled={votingOpen || !adminToken.trim()} onClick={() => void adminVotingAction("results")}>Показать результаты</button>
           </div>
 
+          <p className="muted" role="status">{votingMessage}</p>
+          <div className="notice">Ссылка для участников: <strong>{window.location.origin}/?vote={votingRoom}&lang={language}</strong></div>
           {votesVisible && (
             <div className="notice">
-              Реальные результаты появятся после подключения
-              серверного модуля голосования.
+              <h3>Результаты голосования</h3>
+              {votingResults.length ? votingResults.map((item) => <p key={item.teamId}>{item.teamName} — <strong>{item.votes}</strong></p>) : <p>Голосов пока нет.</p>}
             </div>
           )}
         </section>
@@ -2407,6 +2497,9 @@ export default function App() {
 
   if (isParticipantDisplay) {
     return renderParticipantDisplay();
+  }
+  if (isParticipantVote) {
+    return renderParticipantVoting();
   }
 
   return (

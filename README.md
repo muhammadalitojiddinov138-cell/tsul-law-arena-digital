@@ -53,3 +53,10 @@ Workflow **Frontend build** запускается при push в `main` и pull
 ## Сохранение данных
 
 Не очищайте данные сайта и не используйте «Сбросить данные панели», если в браузере уже внесены реальные команды, PIN-коды или настройки. Очистка `localStorage` удалит локальные данные. До появления отдельного механизма резервного копирования рекомендуется сохранять рабочий браузерный профиль и не переустанавливать браузер.
+
+
+## Server-side voting foundation
+
+The `server/` directory contains a dependency-free Node.js voting API with persistent JSON storage, admin-protected session controls, team PIN verification, one vote per team, self-vote prevention, and hidden results until the session is closed and revealed. See [server/README.md](server/README.md) for local setup and API details.
+
+The admin voting panel uses the API at the same origin. For local development, run the API on port 4174 and the Vite frontend separately; Vite proxies `/api` requests to the API. Participant voting links use `/?vote=01` (replace the room number). The API must be hosted on a persistent server before participants can vote from separate devices. Do not commit the admin token or the server data file.
