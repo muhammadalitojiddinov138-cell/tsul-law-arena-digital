@@ -32,4 +32,4 @@ The API listens on port 4174 by default. Data is written to `server/data/voting.
 - Results are hidden until the administrator closes voting and reveals them.
 - Request bodies are limited to 16 KB. The admin token must be a long random secret and must never be committed to Git.
 
-This API is not publicly reachable until deployed to a hosting provider. Do not use the local preview as a real event voting system.
+The combined local preview is for development and testing. It does not provide a persistent, publicly hosted API for an actual event; cross-device event voting requires hosting this API with persistent storage and setting LAW_ARENA_ADMIN_TOKEN securely.
