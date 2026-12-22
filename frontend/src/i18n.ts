@@ -254,6 +254,12 @@ const dictionary: Record<string, string> = {
   "Удалить черновик второго распределения?": "Ikkinchi taqsimot qoralamasi o‘chirilsinmi?",
   "Перейти к следующему этапу? Текущий таймер будет остановлен.": "Keyingi bosqichga o‘tasizmi? Joriy taymer to‘xtatiladi.",
   "Очистить историю действий?": "Harakatlar tarixi tozalansinmi?",
+  "Версия платформы": "Platforma versiyasi",
+  "Серверный диск + локальный кэш": "Server diski + mahalliy kesh",
+  "Подключена": "Ulangan",
+  "Подключение...": "Ulanmoqda...",
+  "Ошибка — проверьте ключ и сервер": "Xatolik — kalit va serverni tekshiring",
+  "Ожидает ключ администратора": "Administrator kaliti kutilmoqda",
 };
 const patterns: Array<[RegExp, (match: string, ...groups: string[]) => string]> = [
   [/^Команда (\d+)$/, (_match, n) => "Jamoa " + n],
