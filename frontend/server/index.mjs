@@ -133,7 +133,8 @@ const server = createServer(async (request, response) => {
     if (method === "GET" && url.pathname === "/api/state") {
       return send(response, 200, store.getPublicAppState());
     }
-\n    if (method === "POST" && url.pathname === "/api/admin/sync") {
+
+    if (method === "POST" && url.pathname === "/api/admin/sync") {
       requireAdmin(request);
       const body = await readBody(request);
       const summary = store.syncTeams(body.teams, body.roomIds);
