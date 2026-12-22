@@ -13,7 +13,9 @@ on:
     paths:
       - "frontend/**"
       - "server/**"
-      - "render.yaml"
+      - "package.json"
+      - "railway.json"
+      - "DEPLOYMENT.md"
       - ".github/workflows/frontend-build.yml"
 
 jobs:
