@@ -2203,6 +2203,12 @@ export default function App() {
 
   async function syncVotingTeams() {
     if (!adminToken.trim()) throw new Error("Введите ключ администратора.");
+    if (roundTwoConfirmed && !roundTwoTeams.length) {
+      throw new Error("Подтверждённое второе распределение не найдено. Создайте его заново.");
+    }
+    if (!roundTwoConfirmed && !roundOneConfirmed) {
+      throw new Error("Сначала подтвердите распределение команд на странице «Распределение».");
+    }
     const issues = getDistributionIssues(currentRoundTeams, rooms);
     if (issues.length) {
       throw new Error("Нельзя открыть голосование. Сначала проверьте распределение:\n" + issues.join("\n"));
