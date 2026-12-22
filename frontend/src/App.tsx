@@ -408,7 +408,7 @@ export default function App() {
 
   const serverRevisionRef = useRef(0);
   const lastServerSnapshotRef = useRef("");
-  const [serverSyncStatus, setServerSyncStatus] = useState<"local" | "loading" | "synced" | "error">("local");
+  const [serverSyncStatus, setServerSyncStatus] = useState<"local" | "loading" | "saving" | "synced" | "error">("local");
   const serverHydrated = useRef(false);
 
   function applyServerSnapshot(snapshot: Record<string, any>) {
@@ -527,6 +527,7 @@ export default function App() {
   useEffect(() => {
     if (isParticipantView || !adminToken.trim() || !serverHydrated.current) return;
     if (serverSnapshotPayload === lastServerSnapshotRef.current) return;
+    setServerSyncStatus("saving");
     const snapshot = JSON.parse(serverSnapshotPayload);
     const timer = window.setTimeout(async () => {
       try {
@@ -2366,7 +2367,7 @@ export default function App() {
           <label>Ключ администратора API</label>
           <input type="password" value={adminToken} onChange={(event) => setAdminToken(event.target.value)} placeholder="LAW_ARENA_ADMIN_TOKEN" autoComplete="off" />
           <p className="muted">Ключ хранится только в текущей сессии браузера. Не отправляйте его участникам и не добавляйте в репозиторий.</p>
-          <p className="muted">{language === "uz" ? "Platforma sinxronizatsiyasi: " : "Синхронизация платформы: "}{serverSyncStatus === "synced" ? (language === "uz" ? "server bilan ulangan" : "с сервером") : serverSyncStatus === "loading" ? (language === "uz" ? "ulanmoqda..." : "подключение...") : serverSyncStatus === "error" ? (language === "uz" ? "xatolik" : "ошибка") : (language === "uz" ? "mahalliy rejim" : "локальный режим")}</p>
+          <p className="muted">{language === "uz" ? "Platforma sinxronizatsiyasi: " : "Синхронизация платформы: "}{serverSyncStatus === "synced" ? (language === "uz" ? "server bilan ulangan" : "с сервером") : serverSyncStatus === "loading" ? (language === "uz" ? "ulanmoqda..." : "подключение...") : serverSyncStatus === "saving" ? (language === "uz" ? "saqlanmoqda..." : "сохранение...") : serverSyncStatus === "error" ? (language === "uz" ? "xatolik" : "ошибка") : (language === "uz" ? "mahalliy rejim" : "локальный режим")}</p>
 
           <label>Аудитория</label>
           <select value={votingRoom} onChange={(event) => { setVotingRoom(event.target.value); setVotingResults([]); setVotesVisible(false); }}>
@@ -2633,7 +2634,7 @@ export default function App() {
           <div className="settings-row">
             <span>Серверная синхронизация</span>
             <strong className={serverSyncStatus === "synced" ? "status-pill" : "warning-pill"}>
-              {serverSyncStatus === "synced" ? "Подключена" : serverSyncStatus === "loading" ? "Подключение..." : serverSyncStatus === "error" ? "Ошибка — проверьте ключ и сервер" : "Ожидает ключ администратора"}
+              {serverSyncStatus === "synced" ? "Подключена" : serverSyncStatus === "loading" ? "Подключение..." : serverSyncStatus === "saving" ? "Сохранение..." : serverSyncStatus === "error" ? "Ошибка — проверьте ключ и сервер" : "Ожидает ключ администратора"}
             </strong>
           </div>
         </section>
