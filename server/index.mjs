@@ -10,6 +10,9 @@ const frontendDir = path.resolve(here, "..");
 const distDir = path.join(frontendDir, "frontend", "dist");
 const port = Number(process.env.PORT || 4174);
 const adminToken = process.env.LAW_ARENA_ADMIN_TOKEN || "";
+if (Buffer.byteLength(adminToken, "utf8") < 32) {
+  throw new Error("LAW_ARENA_ADMIN_TOKEN must be set to a random secret of at least 32 characters.");
+}
 const store = new VotingStore(process.env.LAW_ARENA_DATA_FILE || path.join(here, "data", "voting.json"));
 
 const participantRateLimits = new Map();
