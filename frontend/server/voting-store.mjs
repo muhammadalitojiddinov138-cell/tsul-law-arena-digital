@@ -103,6 +103,9 @@ export class VotingStore {
     ]) {
       if (Object.hasOwn(source, key)) publicState[key] = source[key];
     }
+    publicState.rooms = Array.isArray(source.rooms)
+      ? source.rooms.map(({ id, name }) => ({ id, name }))
+      : [];
     const safeTeams = (items) => Array.isArray(items)
       ? items.map(({ id, name, room }) => ({ id, name, room }))
       : [];
