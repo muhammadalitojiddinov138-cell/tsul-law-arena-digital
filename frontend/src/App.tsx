@@ -394,7 +394,6 @@ export default function App() {
   }, [gameByRoom]);
 
 
-  const [serverRevision, setServerRevision] = useState(0);
   const serverRevisionRef = useRef(0);
   const [serverSyncStatus, setServerSyncStatus] = useState<"local" | "loading" | "synced" | "error">("local");
   const serverHydrated = useRef(false);
@@ -462,7 +461,6 @@ export default function App() {
       .then((payload) => {
         if (!active) return;
         serverRevisionRef.current = Number(payload.revision || 0);
-        setServerRevision(serverRevisionRef.current);
         if (payload.state) {
           applyServerSnapshot(payload.state);
         }
@@ -2274,7 +2272,8 @@ export default function App() {
         <section className="panel">
           <label>Ключ администратора API</label>
           <input type="password" value={adminToken} onChange={(event) => setAdminToken(event.target.value)} placeholder="LAW_ARENA_ADMIN_TOKEN" autoComplete="off" />
-          <p className="muted">Ключ хранится только в текущей сессии браузера. Не отправляйте его участникам и не добавляйте в репозиторий.</p>\n          <p className="muted">{language === "uz" ? "Platforma sinxronizatsiyasi: " : "Синхронизация платформы: "}{serverSyncStatus === "synced" ? (language === "uz" ? "server bilan ulangan" : "с сервером") : serverSyncStatus === "loading" ? (language === "uz" ? "ulanmoqda..." : "подключение...") : serverSyncStatus === "error" ? (language === "uz" ? "xatolik" : "ошибка") : (language === "uz" ? "mahalliy rejim" : "локальный режим")}</p>
+          <p className="muted">Ключ хранится только в текущей сессии браузера. Не отправляйте его участникам и не добавляйте в репозиторий.</p>
+          <p className="muted">{language === "uz" ? "Platforma sinxronizatsiyasi: " : "Синхронизация платформы: "}{serverSyncStatus === "synced" ? (language === "uz" ? "server bilan ulangan" : "с сервером") : serverSyncStatus === "loading" ? (language === "uz" ? "ulanmoqda..." : "подключение...") : serverSyncStatus === "error" ? (language === "uz" ? "xatolik" : "ошибка") : (language === "uz" ? "mahalliy rejim" : "локальный режим")}</p>
 
           <label>Аудитория</label>
           <select value={votingRoom} onChange={(event) => { setVotingRoom(event.target.value); setVotingResults([]); setVotesVisible(false); }}>
