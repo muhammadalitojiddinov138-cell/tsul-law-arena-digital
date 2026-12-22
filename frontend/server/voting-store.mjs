@@ -2,7 +2,7 @@ import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-const emptyState = () => ({ version: 1, teams: [], rooms: {}, updatedAt: null });
+const emptyState = () => ({ version: 1, teams: [], rooms: {}, appState: null, appRevision: 0, updatedAt: null });
 
 function createPinCredentials(pin) {
   const pinSalt = randomBytes(16).toString("hex");
@@ -29,7 +29,7 @@ export class VotingStore {
     try {
       const parsed = JSON.parse(await readFile(this.filePath, "utf8"));
       if (parsed?.version === 1 && Array.isArray(parsed.teams) && parsed.rooms && typeof parsed.rooms === "object") {
-        this.state = parsed;
+        this.state = { ...emptyState(), ...parsed, appRevision: Number.isSafeInteger(parsed.appRevision) ? parsed.appRevision : 0 };
       }
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
@@ -48,6 +48,69 @@ export class VotingStore {
     this.state.updatedAt = new Date().toISOString();
     this.writeQueue = this.writeQueue.then(() => this.persist());
     await this.writeQueue;
+  }
+
+
+  getAppState() {
+    return {
+      revision: this.state.appRevision,
+      state: this.state.appState,
+      updatedAt: this.state.updatedAt,
+    };
+  }
+
+  setAppState(nextState, expectedRevision) {
+    if (!nextState || typeof nextState !== "object" || Array.isArray(nextState)) {
+      throw new Error("Некорректное состояние платформы.");
+    }
+    if (expectedRevision !== this.state.appRevision) {
+      const error = new Error("Данные уже изменились в другой сессии. Обновите страницу и повторите действие.");
+      error.status = 409;
+      error.currentRevision = this.state.appRevision;
+      throw error;
+    }
+    const serialized = JSON.stringify(nextState);
+    if (serialized.length > 2_000_000) throw new Error("Состояние платформы слишком большое.");
+    const allowed = [
+      "teams", "rooms", "catastrophes", "assignments",
+      "confirmedCatastropheGames", "history", "activeTeamByRoom",
+      "gameByRoom", "finalTeams", "finalReady", "superFinalTeams",
+      "roundOneConfirmed", "roundTwoTeams", "roundTwoConfirmed", "timers",
+    ];
+    const clean = {};
+    for (const key of allowed) {
+      if (Object.hasOwn(nextState, key)) clean[key] = nextState[key];
+    }
+    if (!Array.isArray(clean.teams) || !Array.isArray(clean.rooms) ||
+        !Array.isArray(clean.catastrophes) || !Array.isArray(clean.assignments) ||
+        !Array.isArray(clean.history) || !clean.timers || typeof clean.timers !== "object") {
+      throw new Error("Состояние платформы не прошло проверку структуры.");
+    }
+    this.state.appState = clean;
+    this.state.appRevision += 1;
+    return this.getAppState();
+  }
+
+  getPublicAppState() {
+    const snapshot = this.getAppState();
+    if (!snapshot.state) return snapshot;
+    const source = snapshot.state;
+    const publicState = {};
+    for (const key of [
+      "rooms", "catastrophes", "assignments", "activeTeamByRoom",
+      "gameByRoom", "timers", "finalReady", "roundOneConfirmed",
+      "roundTwoConfirmed",
+    ]) {
+      if (Object.hasOwn(source, key)) publicState[key] = source[key];
+    }
+    const safeTeams = (items) => Array.isArray(items)
+      ? items.map(({ id, name, room }) => ({ id, name, room }))
+      : [];
+    publicState.teams = safeTeams(source.teams);
+    publicState.finalTeams = safeTeams(source.finalTeams);
+    publicState.superFinalTeams = safeTeams(source.superFinalTeams);
+    publicState.roundTwoTeams = safeTeams(source.roundTwoTeams);
+    return { ...snapshot, state: publicState };
   }
 
   syncTeams(teams, roomIds) {
