@@ -2204,14 +2204,14 @@ export default function App() {
   async function syncVotingTeams() {
     if (!adminToken.trim()) throw new Error("Введите ключ администратора.");
     if (roundTwoConfirmed && !roundTwoTeams.length) {
-      throw new Error("Подтверждённое второе распределение не найдено. Создайте его заново.");
+      throw new Error(language === "uz" ? "Tasdiqlangan ikkinchi taqsimot topilmadi. Uni qaytadan yarating." : "Подтверждённое второе распределение не найдено. Создайте его заново.");
     }
     if (!roundTwoConfirmed && !roundOneConfirmed) {
-      throw new Error("Сначала подтвердите распределение команд на странице «Распределение».");
+      throw new Error(language === "uz" ? "Avval «Taqsimlash» sahifasida jamoalar taqsimotini tasdiqlang." : "Сначала подтвердите распределение команд на странице «Распределение».");
     }
     const issues = getDistributionIssues(currentRoundTeams, rooms);
     if (issues.length) {
-      throw new Error("Нельзя открыть голосование. Сначала проверьте распределение:\n" + issues.join("\n"));
+      throw new Error((language === "uz" ? "Ovoz berishni ochib bo‘lmaydi. Avval taqsimotni tekshiring:\n" : "Нельзя открыть голосование. Сначала проверьте распределение:\n") + issues.map((issue) => translateText(issue, language)).join("\n"));
     }
     return votingApi("/api/admin/sync", {
       method: "POST",
