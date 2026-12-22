@@ -577,7 +577,7 @@ export default function App() {
     }
     window.addEventListener("storage", syncFromStorage);
     return () => window.removeEventListener("storage", syncFromStorage);
-  }, [isParticipantDisplay]);
+  }, [isParticipantView]);
 
   useEffect(() => {
     if (isParticipantView) return;
