@@ -42,11 +42,17 @@ function send(response, status, payload) {
 }
 
 async function readBody(request) {
-  let body = "";
+  const maxBytes = 5 * 1024 * 1024;
+  const declaredLength = Number(request.headers["content-length"] || 0);
+  if (declaredLength > maxBytes) throw new Error("Слишком большой запрос.");
+  const chunks = [];
+  let totalBytes = 0;
   for await (const chunk of request) {
-    body += chunk;
-    if (body.length > 16_384) throw new Error("Слишком большой запрос.");
+    totalBytes += chunk.length;
+    if (totalBytes > maxBytes) throw new Error("Слишком большой запрос.");
+    chunks.push(chunk);
   }
+  const body = Buffer.concat(chunks).toString("utf8");
   return body ? JSON.parse(body) : {};
 }
 
