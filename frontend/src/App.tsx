@@ -335,49 +335,58 @@ export default function App() {
   }, [votingRoom]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-teams-v2", JSON.stringify(teams));
-  }, [teams]);
+  }, [teams, isParticipantDisplay]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-rooms-v2", JSON.stringify(rooms));
-  }, [rooms]);
+  }, [rooms, isParticipantDisplay]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem(
       "law-arena-catastrophes-v2",
       JSON.stringify(catastrophes)
     );
-  }, [catastrophes]);
+  }, [catastrophes, isParticipantDisplay]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem(
       "law-arena-assignments-v2",
       JSON.stringify(assignments)
     );
-  }, [assignments]);
+  }, [assignments, isParticipantDisplay]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem(
       "law-arena-confirmed-catastrophe-games-v2",
       JSON.stringify(confirmedCatastropheGames)
     );
-  }, [confirmedCatastropheGames]);
+  }, [confirmedCatastropheGames, isParticipantDisplay]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-history-v2", JSON.stringify(history));
-  }, [history]);
+  }, [history, isParticipantDisplay]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-final-teams-v2", JSON.stringify(finalTeams));
-  }, [finalTeams]);
+  }, [finalTeams, isParticipantDisplay]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-final-ready-v2", JSON.stringify(finalReady));
-  }, [finalReady]);
+  }, [finalReady, isParticipantDisplay]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-super-final-teams-v2", JSON.stringify(superFinalTeams));
-  }, [superFinalTeams]);
+  }, [superFinalTeams, isParticipantDisplay]);
 
   useEffect(() => {
     // Participant displays are read-only: only the admin controller writes timer state.
@@ -386,12 +395,14 @@ export default function App() {
   }, [timers, isParticipantDisplay]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-active-teams-v2", JSON.stringify(activeTeamByRoom));
-  }, [activeTeamByRoom]);
+  }, [activeTeamByRoom, isParticipantDisplay]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-game-by-room-v2", JSON.stringify(gameByRoom));
-  }, [gameByRoom]);
+  }, [gameByRoom, isParticipantDisplay]);
 
 
   const serverRevisionRef = useRef(0);
@@ -539,6 +550,7 @@ export default function App() {
 
   // Синхронизация экранов в разных вкладках одного браузера.
   useEffect(() => {
+    if (isParticipantDisplay) return;
     function syncFromStorage(event: StorageEvent) {
       if (!event.key || event.newValue === null) return;
       try {
@@ -559,28 +571,31 @@ export default function App() {
     }
     window.addEventListener("storage", syncFromStorage);
     return () => window.removeEventListener("storage", syncFromStorage);
-  }, []);
+  }, [isParticipantDisplay]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem(
       "law-arena-round-two-v2",
       JSON.stringify(roundTwoTeams)
     );
-  }, [roundTwoTeams]);
+  }, [roundTwoTeams, isParticipantDisplay]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem(
       "law-arena-round-one-confirmed-v2",
       JSON.stringify(roundOneConfirmed)
     );
-  }, [roundOneConfirmed]);
+  }, [roundOneConfirmed, isParticipantDisplay]);
 
   useEffect(() => {
+    if (isParticipantDisplay) return;
     localStorage.setItem(
       "law-arena-round-two-confirmed-v2",
       JSON.stringify(roundTwoConfirmed)
     );
-  }, [roundTwoConfirmed]);
+  }, [roundTwoConfirmed, isParticipantDisplay]);
 
   useEffect(() => {
     if (isParticipantDisplay) return;
