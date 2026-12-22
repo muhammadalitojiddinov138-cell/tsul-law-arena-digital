@@ -394,7 +394,7 @@ export default function App() {
   }, [gameByRoom]);
 
 
-  const [serverRevision, setServerRevision] = useState(0);
+  const [serverRevision, setServerRevision] = useState(0);\n  const serverRevisionRef = useRef(0);
   const [serverSyncStatus, setServerSyncStatus] = useState<"local" | "loading" | "synced" | "error">("local");
   const serverHydrated = useRef(false);
   const latestSnapshot = useRef<Record<string, unknown> | null>(null);
@@ -461,7 +461,7 @@ export default function App() {
       })
       .then(async (payload) => {
         if (!active) return;
-        setServerRevision(Number(payload.revision || 0));
+        serverRevisionRef.current = Number(payload.revision || 0);\n        setServerRevision(serverRevisionRef.current);
         if (payload.state) {
           applyServerSnapshot(payload.state);
           latestSnapshot.current = payload.state;
@@ -491,11 +491,11 @@ export default function App() {
             "content-type": "application/json",
             Authorization: `Bearer ${adminToken.trim()}`,
           },
-          body: JSON.stringify({ expectedRevision: serverRevision, state: snapshot }),
+          body: JSON.stringify({ expectedRevision: serverRevisionRef.current, state: snapshot }),
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error || "Не удалось сохранить данные платформы.");
-        setServerRevision(Number(payload.revision || serverRevision));
+        serverRevisionRef.current = Number(payload.revision || serverRevisionRef.current);\n        setServerRevision(serverRevisionRef.current);
         latestSnapshot.current = snapshot;
         setServerSyncStatus("synced");
       } catch (error) {
@@ -508,7 +508,7 @@ export default function App() {
     teams, rooms, catastrophes, assignments, confirmedCatastropheGames, history,
     activeTeamByRoom, gameByRoom, finalTeams, finalReady, superFinalTeams,
     roundOneConfirmed, roundTwoTeams, roundTwoConfirmed, timers, adminToken,
-    serverRevision, isParticipantDisplay,
+    isParticipantDisplay,
   ]);
 
   // Синхронизация экранов в разных вкладках одного браузера.
