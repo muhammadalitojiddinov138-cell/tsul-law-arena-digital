@@ -56,11 +56,19 @@ async function startServer(directory) {
     token,
     async stop() {
       if (child.exitCode !== null) return;
+      const exited = new Promise((resolve) => child.once("exit", resolve));
       child.kill("SIGTERM");
+      let timeout;
       await Promise.race([
-        new Promise((resolve) => child.once("exit", resolve)),
-        new Promise((resolve) => setTimeout(() => { child.kill("SIGKILL"); resolve(); }, 2500)),
+        exited,
+        new Promise((resolve) => {
+          timeout = setTimeout(() => {
+            child.kill("SIGKILL");
+            resolve();
+          }, 2500);
+        }),
       ]);
+      if (timeout) clearTimeout(timeout);
     },
   };
 }
