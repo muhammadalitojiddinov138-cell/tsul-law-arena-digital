@@ -7,7 +7,7 @@ import path from "node:path";
 import { mkdtemp, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-const serverFile = fileURLToPath(new URL("./index.mjs", import.meta.url));
+const serverFile = fileURLToPath(new URL("../frontend/server/index.mjs", import.meta.url));
 
 async function freePort() {
   const server = net.createServer();
