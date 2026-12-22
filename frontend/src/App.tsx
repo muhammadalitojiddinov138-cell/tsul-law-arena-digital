@@ -336,17 +336,17 @@ export default function App() {
   }, [votingRoom]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-teams-v2", JSON.stringify(teams));
   }, [teams, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-rooms-v2", JSON.stringify(rooms));
   }, [rooms, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem(
       "law-arena-catastrophes-v2",
       JSON.stringify(catastrophes)
@@ -354,7 +354,7 @@ export default function App() {
   }, [catastrophes, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem(
       "law-arena-assignments-v2",
       JSON.stringify(assignments)
@@ -362,7 +362,7 @@ export default function App() {
   }, [assignments, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem(
       "law-arena-confirmed-catastrophe-games-v2",
       JSON.stringify(confirmedCatastropheGames)
@@ -370,38 +370,38 @@ export default function App() {
   }, [confirmedCatastropheGames, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-history-v2", JSON.stringify(history));
   }, [history, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-final-teams-v2", JSON.stringify(finalTeams));
   }, [finalTeams, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-final-ready-v2", JSON.stringify(finalReady));
   }, [finalReady, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-super-final-teams-v2", JSON.stringify(superFinalTeams));
   }, [superFinalTeams, isParticipantView]);
 
   useEffect(() => {
     // Participant displays are read-only: only the admin controller writes timer state.
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-timers-v2", JSON.stringify(timers));
   }, [timers, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-active-teams-v2", JSON.stringify(activeTeamByRoom));
   }, [activeTeamByRoom, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-game-by-room-v2", JSON.stringify(gameByRoom));
   }, [gameByRoom, isParticipantView]);
 
@@ -580,7 +580,7 @@ export default function App() {
   }, [isParticipantDisplay]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem(
       "law-arena-round-two-v2",
       JSON.stringify(roundTwoTeams)
@@ -588,7 +588,7 @@ export default function App() {
   }, [roundTwoTeams, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem(
       "law-arena-round-one-confirmed-v2",
       JSON.stringify(roundOneConfirmed)
@@ -596,7 +596,7 @@ export default function App() {
   }, [roundOneConfirmed, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem(
       "law-arena-round-two-confirmed-v2",
       JSON.stringify(roundTwoConfirmed)
