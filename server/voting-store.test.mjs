@@ -74,3 +74,50 @@ test("requires voting to be closed before revealing results", async () => {
     await cleanup();
   }
 });
+
+test("persists shared platform state with revision checks", async () => {
+  const { store, cleanup } = await makeStore();
+  try {
+    const state = {
+      teams: [{ id: 1, name: "Team One", room: "01", members: ["A", "B", "C"], pin: "LA-001-1234" }],
+      rooms: [{ id: "01", name: "Room 01", host: "" }],
+      catastrophes: [],
+      assignments: [],
+      history: [],
+      timers: { "01": { seconds: 120, running: true, phase: 0, endsAt: 123456 } },
+    };
+    const saved = store.setAppState(state, 0);
+    assert.equal(saved.revision, 1);
+    await store.save();
+    assert.throws(() => store.setAppState(state, 0), /уже изменились/);
+
+    const reloaded = new VotingStore(store.filePath);
+    await reloaded.init();
+    assert.equal(reloaded.getAppState().revision, 1);
+    assert.equal(reloaded.getAppState().state.teams[0].pin, "LA-001-1234");
+    assert.equal(reloaded.getAppState().state.timers["01"].seconds, 120);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("public shared state excludes PINs, member names and private history", async () => {
+  const { store, cleanup } = await makeStore();
+  try {
+    store.setAppState({
+      teams: [{ id: 1, name: "Team One", room: "01", members: ["Private Name"], pin: "LA-001-1234" }],
+      rooms: [{ id: "01", name: "Room 01", host: "" }],
+      catastrophes: [],
+      assignments: [],
+      history: ["Private organizer note"],
+      timers: { "01": { seconds: 30, running: true, phase: 0 } },
+    }, 0);
+    const publicState = store.getPublicAppState().state;
+    assert.deepEqual(publicState.teams, [{ id: 1, name: "Team One", room: "01" }]);
+    assert.equal("history" in publicState, false);
+    assert.equal(JSON.stringify(publicState).includes("LA-001-1234"), false);
+    assert.equal(JSON.stringify(publicState).includes("Private Name"), false);
+  } finally {
+    await cleanup();
+  }
+});
