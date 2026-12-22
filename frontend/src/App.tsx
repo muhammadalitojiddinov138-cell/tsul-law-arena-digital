@@ -268,6 +268,7 @@ export default function App() {
   const isParticipantDisplay = displayRoomId !== null;
   const voteRoomId = new URLSearchParams(window.location.search).get("vote");
   const isParticipantVote = voteRoomId !== null;
+  const isParticipantView = isParticipantDisplay || isParticipantVote;
   const [votingOpen, setVotingOpen] = useState(false);
   const [votingRoom, setVotingRoom] = useState("01");
   const [votesVisible, setVotesVisible] = useState(false);
@@ -337,12 +338,12 @@ export default function App() {
   useEffect(() => {
     if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-teams-v2", JSON.stringify(teams));
-  }, [teams, isParticipantDisplay]);
+  }, [teams, isParticipantView]);
 
   useEffect(() => {
     if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-rooms-v2", JSON.stringify(rooms));
-  }, [rooms, isParticipantDisplay]);
+  }, [rooms, isParticipantView]);
 
   useEffect(() => {
     if (isParticipantDisplay) return;
@@ -350,7 +351,7 @@ export default function App() {
       "law-arena-catastrophes-v2",
       JSON.stringify(catastrophes)
     );
-  }, [catastrophes, isParticipantDisplay]);
+  }, [catastrophes, isParticipantView]);
 
   useEffect(() => {
     if (isParticipantDisplay) return;
@@ -358,7 +359,7 @@ export default function App() {
       "law-arena-assignments-v2",
       JSON.stringify(assignments)
     );
-  }, [assignments, isParticipantDisplay]);
+  }, [assignments, isParticipantView]);
 
   useEffect(() => {
     if (isParticipantDisplay) return;
@@ -366,43 +367,43 @@ export default function App() {
       "law-arena-confirmed-catastrophe-games-v2",
       JSON.stringify(confirmedCatastropheGames)
     );
-  }, [confirmedCatastropheGames, isParticipantDisplay]);
+  }, [confirmedCatastropheGames, isParticipantView]);
 
   useEffect(() => {
     if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-history-v2", JSON.stringify(history));
-  }, [history, isParticipantDisplay]);
+  }, [history, isParticipantView]);
 
   useEffect(() => {
     if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-final-teams-v2", JSON.stringify(finalTeams));
-  }, [finalTeams, isParticipantDisplay]);
+  }, [finalTeams, isParticipantView]);
 
   useEffect(() => {
     if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-final-ready-v2", JSON.stringify(finalReady));
-  }, [finalReady, isParticipantDisplay]);
+  }, [finalReady, isParticipantView]);
 
   useEffect(() => {
     if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-super-final-teams-v2", JSON.stringify(superFinalTeams));
-  }, [superFinalTeams, isParticipantDisplay]);
+  }, [superFinalTeams, isParticipantView]);
 
   useEffect(() => {
     // Participant displays are read-only: only the admin controller writes timer state.
     if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-timers-v2", JSON.stringify(timers));
-  }, [timers, isParticipantDisplay]);
+  }, [timers, isParticipantView]);
 
   useEffect(() => {
     if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-active-teams-v2", JSON.stringify(activeTeamByRoom));
-  }, [activeTeamByRoom, isParticipantDisplay]);
+  }, [activeTeamByRoom, isParticipantView]);
 
   useEffect(() => {
     if (isParticipantDisplay) return;
     localStorage.setItem("law-arena-game-by-room-v2", JSON.stringify(gameByRoom));
-  }, [gameByRoom, isParticipantDisplay]);
+  }, [gameByRoom, isParticipantView]);
 
 
   const serverRevisionRef = useRef(0);
@@ -467,6 +468,11 @@ export default function App() {
       const interval = window.setInterval(refresh, 1200);
       return () => { active = false; window.clearInterval(interval); };
     }
+    if (isParticipantVote) {
+      serverHydrated.current = false;
+      setServerSyncStatus("local");
+      return;
+    }
     if (!adminToken.trim()) {
       serverHydrated.current = false;
       setServerSyncStatus("local");
@@ -516,10 +522,10 @@ export default function App() {
         setVotingMessage(error instanceof Error ? error.message : "Ошибка синхронизации.");
       });
     return () => { active = false; };
-  }, [adminToken, isParticipantDisplay]);
+  }, [adminToken, isParticipantDisplay, isParticipantVote]);
 
   useEffect(() => {
-    if (isParticipantDisplay || !adminToken.trim() || !serverHydrated.current) return;
+    if (isParticipantView || !adminToken.trim() || !serverHydrated.current) return;
     if (serverSnapshotPayload === lastServerSnapshotRef.current) return;
     const snapshot = JSON.parse(serverSnapshotPayload);
     const timer = window.setTimeout(async () => {
@@ -546,11 +552,11 @@ export default function App() {
       }
     }, 900);
     return () => window.clearTimeout(timer);
-  }, [serverSnapshotPayload, adminToken, isParticipantDisplay]);
+  }, [serverSnapshotPayload, adminToken, isParticipantView]);
 
   // Синхронизация экранов в разных вкладках одного браузера.
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     function syncFromStorage(event: StorageEvent) {
       if (!event.key || event.newValue === null) return;
       try {
@@ -579,7 +585,7 @@ export default function App() {
       "law-arena-round-two-v2",
       JSON.stringify(roundTwoTeams)
     );
-  }, [roundTwoTeams, isParticipantDisplay]);
+  }, [roundTwoTeams, isParticipantView]);
 
   useEffect(() => {
     if (isParticipantDisplay) return;
@@ -587,7 +593,7 @@ export default function App() {
       "law-arena-round-one-confirmed-v2",
       JSON.stringify(roundOneConfirmed)
     );
-  }, [roundOneConfirmed, isParticipantDisplay]);
+  }, [roundOneConfirmed, isParticipantView]);
 
   useEffect(() => {
     if (isParticipantDisplay) return;
@@ -595,10 +601,10 @@ export default function App() {
       "law-arena-round-two-confirmed-v2",
       JSON.stringify(roundTwoConfirmed)
     );
-  }, [roundTwoConfirmed, isParticipantDisplay]);
+  }, [roundTwoConfirmed, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     Object.entries(timers).forEach(([roomId, timer]) => {
       const previous = previousTimers.current[roomId];
       if (previous && previous.seconds > 0 && timer.seconds === 0) {
@@ -608,7 +614,7 @@ export default function App() {
       }
     });
     previousTimers.current = timers;
-  }, [timers]);
+  }, [timers, isParticipantView]);
 
   // Рассчитываем остаток от абсолютного времени окончания, а не от тиков интервала.
   // Поэтому таймер не отстаёт, когда вкладка работает в фоне или браузер занят.
