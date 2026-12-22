@@ -395,6 +395,7 @@ export default function App() {
 
 
   const serverRevisionRef = useRef(0);
+  const lastServerSnapshotRef = useRef("");
   const [serverSyncStatus, setServerSyncStatus] = useState<"local" | "loading" | "synced" | "error">("local");
   const serverHydrated = useRef(false);
 
@@ -477,6 +478,7 @@ export default function App() {
         if (!active) return;
         serverRevisionRef.current = Number(payload.revision || 0);
         if (payload.state) {
+          lastServerSnapshotRef.current = JSON.stringify(payload.state);
           applyServerSnapshot(payload.state);
         } else {
           const initialState = buildServerSnapshot();
@@ -491,6 +493,7 @@ export default function App() {
           const saved = await saveResponse.json().catch(() => ({}));
           if (!saveResponse.ok) throw new Error(saved.error || "Не удалось сохранить начальное состояние платформы.");
           serverRevisionRef.current = Number(saved.revision || serverRevisionRef.current);
+          lastServerSnapshotRef.current = JSON.stringify(saved.state || initialState);
         }
         serverHydrated.current = true;
         setServerSyncStatus("synced");
@@ -506,6 +509,7 @@ export default function App() {
 
   useEffect(() => {
     if (isParticipantDisplay || !adminToken.trim() || !serverHydrated.current) return;
+    if (serverSnapshotPayload === lastServerSnapshotRef.current) return;
     const snapshot = JSON.parse(serverSnapshotPayload);
     const timer = window.setTimeout(async () => {
       try {
@@ -520,8 +524,12 @@ export default function App() {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error || "Не удалось сохранить данные платформы.");
         serverRevisionRef.current = Number(payload.revision || serverRevisionRef.current);
+        lastServerSnapshotRef.current = serverSnapshotPayload;
         setServerSyncStatus("synced");
       } catch (error) {
+        if (error instanceof Error && error.message.includes("Данные уже изменились")) {
+          serverHydrated.current = false;
+        }
         setServerSyncStatus("error");
         setVotingMessage(error instanceof Error ? error.message : "Ошибка сохранения данных.");
       }
