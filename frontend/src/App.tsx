@@ -451,7 +451,7 @@ export default function App() {
     setServerSyncStatus("loading");
     sessionStorage.setItem("law-arena-admin-token", adminToken.trim());
     fetch("/api/admin/state", {
-      headers: { Authorization: \`Bearer \${adminToken.trim()}\` },
+      headers: { Authorization: `Bearer ${adminToken.trim()}` },
       cache: "no-store",
     })
       .then(async (response) => {
@@ -487,7 +487,7 @@ export default function App() {
           method: "PUT",
           headers: {
             "content-type": "application/json",
-            Authorization: \`Bearer \${adminToken.trim()}\`,
+            Authorization: `Bearer ${adminToken.trim()}`,
           },
           body: JSON.stringify({ expectedRevision: serverRevisionRef.current, state: snapshot }),
         });
