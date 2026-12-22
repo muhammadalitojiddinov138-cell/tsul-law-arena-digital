@@ -2,7 +2,7 @@ import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-const emptyState = () => ({ version: 1, teams: [], rooms: {}, updatedAt: null });
+const emptyState = () => ({ version: 1, teams: [], rooms: {}, appState: null, appRevision: 0, updatedAt: null });
 
 function createPinCredentials(pin) {
   const pinSalt = randomBytes(16).toString("hex");
@@ -50,7 +50,58 @@ export class VotingStore {
     await this.writeQueue;
   }
 
-  syncTeams(teams, roomIds) {
+
+  getAppState() {
+    return {
+      revision: this.state.appRevision,
+      state: this.state.appState,
+      updatedAt: this.state.updatedAt,
+    };
+  }
+
+  setAppState(nextState, expectedRevision) {
+    if (!nextState || typeof nextState !== "object" || Array.isArray(nextState)) {
+      throw new Error("Некорректное состояние платформы.");
+    }
+    if (expectedRevision !== this.state.appRevision) {
+      const error = new Error("Данные уже изменились в другой сессии. Обновите страницу и повторите действие.");
+      error.status = 409;
+      error.currentRevision = this.state.appRevision;
+      throw error;
+    }
+    const serialized = JSON.stringify(nextState);
+    if (serialized.length > 2_000_000) throw new Error("Состояние платформы слишком большое.");
+    const allowed = [
+      "teams", "rooms", "catastrophes", "assignments",
+      "confirmedCatastropheGames", "history", "activeTeamByRoom",
+      "gameByRoom", "finalTeams", "finalReady", "superFinalTeams",
+      "roundOneConfirmed", "roundTwoTeams", "roundTwoConfirmed", "timers",
+    ];
+    const clean = {};
+    for (const key of allowed) {
+      if (Object.hasOwn(nextState, key)) clean[key] = nextState[key];
+    }
+    if (!Array.isArray(clean.teams) || !Array.isArray(clean.rooms) ||
+        !Array.isArray(clean.catastrophes) || !Array.isArray(clean.assignments) ||
+        !Array.isArray(clean.history) || !clean.timers || typeof clean.timers !== "object") {
+      throw new Error("Состояние платформы не прошло проверку структуры.");
+    }
+    this.state.appState = clean;
+    this.state.appRevision += 1;
+    return this.getAppState();
+  }
+
+  getPublicAppState() {
+    const snapshot = this.getAppState();
+    if (!snapshot.state) return snapshot;
+    const safe = structuredClone(snapshot.state);
+    if (Array.isArray(safe.teams)) safe.teams = safe.teams.map(({ pin, ...team }) => team);
+    if (Array.isArray(safe.finalTeams)) safe.finalTeams = safe.finalTeams.map(({ pin, ...team }) => team);
+    if (Array.isArray(safe.superFinalTeams)) safe.superFinalTeams = safe.superFinalTeams.map(({ pin, ...team }) => team);
+    if (Array.isArray(safe.roundTwoTeams)) safe.roundTwoTeams = safe.roundTwoTeams.map(({ pin, ...team }) => team);
+    return { ...snapshot, state: safe };
+  }
+\n  syncTeams(teams, roomIds) {
     if (!Array.isArray(teams) || !Array.isArray(roomIds)) throw new Error("Некорректный список команд или аудиторий.");
     if (teams.length < 2 || teams.length > 100) throw new Error("Количество команд должно быть от 2 до 100.");
     if (roomIds.length < 1 || roomIds.length > 20) throw new Error("Некорректное количество аудиторий.");
