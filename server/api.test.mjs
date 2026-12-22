@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -22,7 +23,7 @@ async function freePort() {
 
 async function startServer(directory) {
   const port = await freePort();
-  const token = "test-admin-token-" + Math.random().toString(36).slice(2);
+  const token = randomBytes(32).toString("hex");
   const child = spawn(process.execPath, [serverFile], {
     env: {
       ...process.env,
