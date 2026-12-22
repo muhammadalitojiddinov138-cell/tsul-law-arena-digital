@@ -116,6 +116,24 @@ const server = createServer(async (request, response) => {
       return send(response, 200, { ok: true, service: "tsul-law-arena", storage: "persistent-file" });
     }
 
+
+    if (method === "GET" && url.pathname === "/api/admin/state") {
+      requireAdmin(request);
+      return send(response, 200, store.getAppState());
+    }
+
+    if (method === "PUT" && url.pathname === "/api/admin/state") {
+      requireAdmin(request);
+      const body = await readBody(request);
+      const result = store.setAppState(body.state, body.expectedRevision);
+      await store.save();
+      return send(response, 200, result);
+    }
+
+    if (method === "GET" && url.pathname === "/api/state") {
+      return send(response, 200, store.getPublicAppState());
+    }
+
     if (method === "POST" && url.pathname === "/api/admin/sync") {
       requireAdmin(request);
       const body = await readBody(request);
