@@ -148,6 +148,7 @@ export class VotingStore {
 
   open(roomId) {
     const room = this.requireRoom(roomId);
+    if (room.open) throw new Error("Голосование уже открыто.");
     room.open = true;
     room.resultsVisible = false;
     room.votes = {};
