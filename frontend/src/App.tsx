@@ -458,11 +458,24 @@ export default function App() {
         if (!response.ok) throw new Error(payload.error || "Не удалось загрузить данные сервера.");
         return payload;
       })
-      .then((payload) => {
+      .then(async (payload) => {
         if (!active) return;
         serverRevisionRef.current = Number(payload.revision || 0);
         if (payload.state) {
           applyServerSnapshot(payload.state);
+        } else {
+          const initialState = buildServerSnapshot();
+          const saveResponse = await fetch("/api/admin/state", {
+            method: "PUT",
+            headers: {
+              "content-type": "application/json",
+              Authorization: `Bearer ${adminToken.trim()}`,
+            },
+            body: JSON.stringify({ expectedRevision: serverRevisionRef.current, state: initialState }),
+          });
+          const saved = await saveResponse.json().catch(() => ({}));
+          if (!saveResponse.ok) throw new Error(saved.error || "Не удалось сохранить начальное состояние платформы.");
+          serverRevisionRef.current = Number(saved.revision || serverRevisionRef.current);
         }
         serverHydrated.current = true;
         setServerSyncStatus("synced");
