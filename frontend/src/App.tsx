@@ -1844,6 +1844,7 @@ export default function App() {
                 onClick={() => {
                   if (window.confirm("Разблокировать первое распределение для изменений?")) {
                     setRoundOneConfirmed(false);
+                    resetRoomSelection(1);
                     logAction("Первое распределение разблокировано для редактирования");
                   }
                 }}
@@ -1951,6 +1952,7 @@ export default function App() {
                 onClick={() => {
                   if (window.confirm("Разблокировать второе распределение для изменений?")) {
                     setRoundTwoConfirmed(false);
+                    resetRoomSelection(1);
                     logAction("Второе распределение разблокировано для редактирования");
                   }
                 }}
