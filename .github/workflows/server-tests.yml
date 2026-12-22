@@ -10,6 +10,7 @@ on:
       - main
     paths:
       - "server/**"
+      - "frontend/server/**"
       - ".github/workflows/server-tests.yml"
 
 jobs:
@@ -22,6 +23,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Run voting API tests
+      - name: Run API and storage tests
         run: npm test
         working-directory: server

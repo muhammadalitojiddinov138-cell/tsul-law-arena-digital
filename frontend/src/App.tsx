@@ -268,6 +268,7 @@ export default function App() {
   const isParticipantDisplay = displayRoomId !== null;
   const voteRoomId = new URLSearchParams(window.location.search).get("vote");
   const isParticipantVote = voteRoomId !== null;
+  const isParticipantView = isParticipantDisplay || isParticipantVote;
   const [votingOpen, setVotingOpen] = useState(false);
   const [votingRoom, setVotingRoom] = useState("01");
   const [votesVisible, setVotesVisible] = useState(false);
@@ -335,67 +336,79 @@ export default function App() {
   }, [votingRoom]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-teams-v2", JSON.stringify(teams));
-  }, [teams]);
+  }, [teams, isParticipantView]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-rooms-v2", JSON.stringify(rooms));
-  }, [rooms]);
+  }, [rooms, isParticipantView]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem(
       "law-arena-catastrophes-v2",
       JSON.stringify(catastrophes)
     );
-  }, [catastrophes]);
+  }, [catastrophes, isParticipantView]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem(
       "law-arena-assignments-v2",
       JSON.stringify(assignments)
     );
-  }, [assignments]);
+  }, [assignments, isParticipantView]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem(
       "law-arena-confirmed-catastrophe-games-v2",
       JSON.stringify(confirmedCatastropheGames)
     );
-  }, [confirmedCatastropheGames]);
+  }, [confirmedCatastropheGames, isParticipantView]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-history-v2", JSON.stringify(history));
-  }, [history]);
+  }, [history, isParticipantView]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-final-teams-v2", JSON.stringify(finalTeams));
-  }, [finalTeams]);
+  }, [finalTeams, isParticipantView]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-final-ready-v2", JSON.stringify(finalReady));
-  }, [finalReady]);
+  }, [finalReady, isParticipantView]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-super-final-teams-v2", JSON.stringify(superFinalTeams));
-  }, [superFinalTeams]);
+  }, [superFinalTeams, isParticipantView]);
 
   useEffect(() => {
     // Participant displays are read-only: only the admin controller writes timer state.
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-timers-v2", JSON.stringify(timers));
-  }, [timers, isParticipantDisplay]);
+  }, [timers, isParticipantView]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-active-teams-v2", JSON.stringify(activeTeamByRoom));
-  }, [activeTeamByRoom]);
+  }, [activeTeamByRoom, isParticipantView]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem("law-arena-game-by-room-v2", JSON.stringify(gameByRoom));
-  }, [gameByRoom]);
+  }, [gameByRoom, isParticipantView]);
 
 
   const serverRevisionRef = useRef(0);
-  const [serverSyncStatus, setServerSyncStatus] = useState<"local" | "loading" | "synced" | "error">("local");
+  const lastServerSnapshotRef = useRef("");
+  const [serverSyncStatus, setServerSyncStatus] = useState<"local" | "loading" | "saving" | "synced" | "error">("local");
   const serverHydrated = useRef(false);
 
   function applyServerSnapshot(snapshot: Record<string, any>) {
@@ -414,14 +427,29 @@ export default function App() {
     if (typeof snapshot.roundOneConfirmed === "boolean") setRoundOneConfirmed(snapshot.roundOneConfirmed);
     if (Array.isArray(snapshot.roundTwoTeams)) setRoundTwoTeams(snapshot.roundTwoTeams);
     if (typeof snapshot.roundTwoConfirmed === "boolean") setRoundTwoConfirmed(snapshot.roundTwoConfirmed);
-    if (snapshot.timers && typeof snapshot.timers === "object") setTimers(snapshot.timers);
+    if (snapshot.timers && typeof snapshot.timers === "object") {
+      const now = Date.now();
+      const restoredTimers = Object.fromEntries(Object.entries(snapshot.timers).map(([roomId, value]) => {
+        const timer = value as Timer;
+        if (!timer.running || !timer.endsAt) return [roomId, timer];
+        const seconds = Math.max(0, Math.ceil((timer.endsAt - now) / 1000));
+        return [roomId, { ...timer, seconds, running: seconds > 0 }];
+      }));
+      setTimers(restoredTimers);
+    }
   }
 
   const buildServerSnapshot = () => ({
     teams, rooms, catastrophes, assignments, confirmedCatastropheGames, history,
     activeTeamByRoom, gameByRoom, finalTeams, finalReady, superFinalTeams,
-    roundOneConfirmed, roundTwoTeams, roundTwoConfirmed, timers,
+    roundOneConfirmed, roundTwoTeams, roundTwoConfirmed,
+    // While running, persist the absolute deadline instead of every 200ms display tick.
+    timers: Object.fromEntries(Object.entries(timers).map(([roomId, timer]) => [
+      roomId,
+      timer.running && timer.endsAt ? { ...timer, seconds: 0 } : timer,
+    ])),
   });
+  const serverSnapshotPayload = JSON.stringify(buildServerSnapshot());
 
   useEffect(() => {
     if (isParticipantDisplay) {
@@ -439,6 +467,11 @@ export default function App() {
       void refresh();
       const interval = window.setInterval(refresh, 1200);
       return () => { active = false; window.clearInterval(interval); };
+    }
+    if (isParticipantVote) {
+      serverHydrated.current = false;
+      setServerSyncStatus("local");
+      return;
     }
     if (!adminToken.trim()) {
       serverHydrated.current = false;
@@ -462,6 +495,7 @@ export default function App() {
         if (!active) return;
         serverRevisionRef.current = Number(payload.revision || 0);
         if (payload.state) {
+          lastServerSnapshotRef.current = JSON.stringify(payload.state);
           applyServerSnapshot(payload.state);
         } else {
           const initialState = buildServerSnapshot();
@@ -476,6 +510,7 @@ export default function App() {
           const saved = await saveResponse.json().catch(() => ({}));
           if (!saveResponse.ok) throw new Error(saved.error || "Не удалось сохранить начальное состояние платформы.");
           serverRevisionRef.current = Number(saved.revision || serverRevisionRef.current);
+          lastServerSnapshotRef.current = JSON.stringify(saved.state || initialState);
         }
         serverHydrated.current = true;
         setServerSyncStatus("synced");
@@ -487,11 +522,13 @@ export default function App() {
         setVotingMessage(error instanceof Error ? error.message : "Ошибка синхронизации.");
       });
     return () => { active = false; };
-  }, [adminToken, isParticipantDisplay]);
+  }, [adminToken, isParticipantDisplay, isParticipantVote]);
 
   useEffect(() => {
-    if (isParticipantDisplay || !adminToken.trim() || !serverHydrated.current) return;
-    const snapshot = buildServerSnapshot();
+    if (isParticipantView || !adminToken.trim() || !serverHydrated.current) return;
+    if (serverSnapshotPayload === lastServerSnapshotRef.current) return;
+    setServerSyncStatus("saving");
+    const snapshot = JSON.parse(serverSnapshotPayload);
     const timer = window.setTimeout(async () => {
       try {
         const response = await fetch("/api/admin/state", {
@@ -505,22 +542,22 @@ export default function App() {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error || "Не удалось сохранить данные платформы.");
         serverRevisionRef.current = Number(payload.revision || serverRevisionRef.current);
+        lastServerSnapshotRef.current = serverSnapshotPayload;
         setServerSyncStatus("synced");
       } catch (error) {
+        if (error instanceof Error && error.message.includes("Данные уже изменились")) {
+          serverHydrated.current = false;
+        }
         setServerSyncStatus("error");
         setVotingMessage(error instanceof Error ? error.message : "Ошибка сохранения данных.");
       }
     }, 900);
     return () => window.clearTimeout(timer);
-  }, [
-    teams, rooms, catastrophes, assignments, confirmedCatastropheGames, history,
-    activeTeamByRoom, gameByRoom, finalTeams, finalReady, superFinalTeams,
-    roundOneConfirmed, roundTwoTeams, roundTwoConfirmed, timers, adminToken,
-    isParticipantDisplay,
-  ]);
+  }, [serverSnapshotPayload, adminToken, isParticipantView]);
 
   // Синхронизация экранов в разных вкладках одного браузера.
   useEffect(() => {
+    if (isParticipantView) return;
     function syncFromStorage(event: StorageEvent) {
       if (!event.key || event.newValue === null) return;
       try {
@@ -541,31 +578,34 @@ export default function App() {
     }
     window.addEventListener("storage", syncFromStorage);
     return () => window.removeEventListener("storage", syncFromStorage);
-  }, []);
+  }, [isParticipantView]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem(
       "law-arena-round-two-v2",
       JSON.stringify(roundTwoTeams)
     );
-  }, [roundTwoTeams]);
+  }, [roundTwoTeams, isParticipantView]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem(
       "law-arena-round-one-confirmed-v2",
       JSON.stringify(roundOneConfirmed)
     );
-  }, [roundOneConfirmed]);
+  }, [roundOneConfirmed, isParticipantView]);
 
   useEffect(() => {
+    if (isParticipantView) return;
     localStorage.setItem(
       "law-arena-round-two-confirmed-v2",
       JSON.stringify(roundTwoConfirmed)
     );
-  }, [roundTwoConfirmed]);
+  }, [roundTwoConfirmed, isParticipantView]);
 
   useEffect(() => {
-    if (isParticipantDisplay) return;
+    if (isParticipantView) return;
     Object.entries(timers).forEach(([roomId, timer]) => {
       const previous = previousTimers.current[roomId];
       if (previous && previous.seconds > 0 && timer.seconds === 0) {
@@ -575,13 +615,12 @@ export default function App() {
       }
     });
     previousTimers.current = timers;
-  }, [timers]);
+  }, [timers, isParticipantView]);
 
   // Рассчитываем остаток от абсолютного времени окончания, а не от тиков интервала.
   // Поэтому таймер не отстаёт, когда вкладка работает в фоне или браузер занят.
   useEffect(() => {
-    // Only the admin tab advances the clock; all display tabs receive storage updates.
-    if (isParticipantDisplay) return;
+    // Every screen derives the countdown from the same absolute deadline.
     const interval = window.setInterval(() => {
       const now = Date.now();
       setTimers((current) => {
@@ -628,6 +667,11 @@ export default function App() {
     }));
   }
 
+  function resetRoomSelection(game: 1 | 2) {
+    setActiveTeamByRoom({});
+    setGameByRoom(Object.fromEntries(rooms.map((room) => [room.id, game])));
+  }
+
   // КОМАНДЫ
 
   function addTeam() {
@@ -661,6 +705,7 @@ export default function App() {
     ]);
     setRoundOneConfirmed(false);
     setRoundTwoConfirmed(false);
+    resetRoomSelection(1);
     setFinalReady(false);
 
     logAction(`Добавлена команда «${name}»`);
@@ -677,6 +722,7 @@ export default function App() {
     setTeams((current) => current.filter((item) => item.id !== id));
     setRoundOneConfirmed(false);
     setRoundTwoConfirmed(false);
+    resetRoomSelection(1);
 
     setRoundTwoTeams((current) =>
       current.filter((item) => item.id !== id)
@@ -700,12 +746,22 @@ export default function App() {
         team.id === id ? { ...team, ...changes } : team
       )
     );
+    setRoundTwoTeams((current) => current.map((team) => team.id === id
+      ? {
+          ...team,
+          ...(changes.name !== undefined ? { name: changes.name } : {}),
+          ...(changes.members !== undefined ? { members: changes.members } : {}),
+          ...(changes.pin !== undefined ? { pin: changes.pin } : {}),
+        }
+      : team
+    ));
     setFinalTeams((current) =>
       current.map((team) => team.id === id ? { ...team, ...changes } : team)
     );
     setSuperFinalTeams((current) =>
       current.map((team) => team.id === id ? { ...team, ...changes } : team)
     );
+    if (roundOneConfirmed || roundTwoConfirmed) resetRoomSelection(1);
     setRoundOneConfirmed(false);
     setRoundTwoConfirmed(false);
     setFinalReady(false);
@@ -726,6 +782,14 @@ export default function App() {
         return { ...team, members };
       })
     );
+    setRoundTwoTeams((current) =>
+      current.map((team) => {
+        if (team.id !== teamId) return team;
+        const members = [...team.members];
+        members[memberIndex] = value;
+        return { ...team, members };
+      })
+    );
     setFinalTeams((current) =>
       current.map((team) => {
         if (team.id !== teamId) return team;
@@ -742,6 +806,7 @@ export default function App() {
         return { ...team, members };
       })
     );
+    if (roundOneConfirmed || roundTwoConfirmed) resetRoomSelection(1);
     setRoundOneConfirmed(false);
     setRoundTwoConfirmed(false);
     setFinalReady(false);
@@ -793,6 +858,7 @@ export default function App() {
 
     setTeams(distributed);
     setRoundOneConfirmed(false);
+    resetRoomSelection(1);
     logAction("Создано случайное распределение первого этапа");
   }
 
@@ -844,7 +910,9 @@ export default function App() {
 
     if (!window.confirm("Подтвердить второе распределение? После подтверждения редактирование будет заблокировано.")) return;
 
+    setRoundTwoTeams(validationTeams);
     setRoundTwoConfirmed(true);
+    resetRoomSelection(2);
     logAction("Второе распределение подтверждено");
   }
 
@@ -859,6 +927,7 @@ export default function App() {
     if (!window.confirm("Подтвердить первое распределение? После подтверждения редактирование будет заблокировано.")) return;
 
     setRoundOneConfirmed(true);
+    resetRoomSelection(1);
     logAction("Первое распределение подтверждено");
   }
 
@@ -1046,6 +1115,7 @@ export default function App() {
   };
 
   const currentPhase = PHASES[activeTimer.phase] ?? PHASES[0];
+  const currentRoundTeams = roundTwoConfirmed && roundTwoTeams.length ? roundTwoTeams : teams;
 
   // ОБЗОР
 
@@ -1775,6 +1845,7 @@ export default function App() {
                 onClick={() => {
                   if (window.confirm("Разблокировать первое распределение для изменений?")) {
                     setRoundOneConfirmed(false);
+                    resetRoomSelection(1);
                     logAction("Первое распределение разблокировано для редактирования");
                   }
                 }}
@@ -1882,6 +1953,7 @@ export default function App() {
                 onClick={() => {
                   if (window.confirm("Разблокировать второе распределение для изменений?")) {
                     setRoundTwoConfirmed(false);
+                    resetRoomSelection(1);
                     logAction("Второе распределение разблокировано для редактирования");
                   }
                 }}
@@ -2002,11 +2074,11 @@ export default function App() {
             <div>
               <label>Текущая игра</label>
               <select
-                value={gameByRoom[selectedRoom] ?? 1}
+                value={roundTwoConfirmed ? (gameByRoom[selectedRoom] ?? 2) : 1}
                 onChange={(event) => setGameByRoom((current) => ({ ...current, [selectedRoom]: Number(event.target.value) }))}
               >
-                <option value={1}>Игра 1</option>
-                <option value={2}>Игра 2</option>
+                <option value={1} disabled={roundTwoConfirmed}>Игра 1</option>
+                <option value={2} disabled={!roundTwoConfirmed}>Игра 2</option>
               </select>
             </div>
             <div>
@@ -2016,7 +2088,7 @@ export default function App() {
                 onChange={(event) => setActiveTeamByRoom((current) => ({ ...current, [selectedRoom]: event.target.value ? Number(event.target.value) : null }))}
               >
                 <option value="">Не выбрана</option>
-                {teams.filter((team) => team.room === selectedRoom).map((team) => (
+                {currentRoundTeams.filter((team) => team.room === selectedRoom).map((team) => (
                   <option key={team.id} value={team.id}>{team.name}</option>
                 ))}
               </select>
@@ -2146,11 +2218,21 @@ export default function App() {
 
   async function syncVotingTeams() {
     if (!adminToken.trim()) throw new Error("Введите ключ администратора.");
+    if (roundTwoConfirmed && !roundTwoTeams.length) {
+      throw new Error(language === "uz" ? "Tasdiqlangan ikkinchi taqsimot topilmadi. Uni qaytadan yarating." : "Подтверждённое второе распределение не найдено. Создайте его заново.");
+    }
+    if (!roundTwoConfirmed && !roundOneConfirmed) {
+      throw new Error(language === "uz" ? "Avval «Taqsimlash» sahifasida jamoalar taqsimotini tasdiqlang." : "Сначала подтвердите распределение команд на странице «Распределение».");
+    }
+    const issues = getDistributionIssues(currentRoundTeams, rooms);
+    if (issues.length) {
+      throw new Error((language === "uz" ? "Ovoz berishni ochib bo‘lmaydi. Avval taqsimotni tekshiring:\n" : "Нельзя открыть голосование. Сначала проверьте распределение:\n") + issues.map((issue) => translateText(issue, language)).join("\n"));
+    }
     return votingApi("/api/admin/sync", {
       method: "POST",
       headers: adminHeaders(),
       body: JSON.stringify({
-        teams: teams.map(({ id, name, room, pin }) => ({ id, name, room, pin })),
+        teams: currentRoundTeams.map(({ id, name, room, pin }) => ({ id, name, room, pin })),
         roomIds: rooms.map((room) => room.id),
       }),
     });
@@ -2285,7 +2367,7 @@ export default function App() {
           <label>Ключ администратора API</label>
           <input type="password" value={adminToken} onChange={(event) => setAdminToken(event.target.value)} placeholder="LAW_ARENA_ADMIN_TOKEN" autoComplete="off" />
           <p className="muted">Ключ хранится только в текущей сессии браузера. Не отправляйте его участникам и не добавляйте в репозиторий.</p>
-          <p className="muted">{language === "uz" ? "Platforma sinxronizatsiyasi: " : "Синхронизация платформы: "}{serverSyncStatus === "synced" ? (language === "uz" ? "server bilan ulangan" : "с сервером") : serverSyncStatus === "loading" ? (language === "uz" ? "ulanmoqda..." : "подключение...") : serverSyncStatus === "error" ? (language === "uz" ? "xatolik" : "ошибка") : (language === "uz" ? "mahalliy rejim" : "локальный режим")}</p>
+          <p className="muted">{language === "uz" ? "Platforma sinxronizatsiyasi: " : "Синхронизация платформы: "}{serverSyncStatus === "synced" ? (language === "uz" ? "server bilan ulangan" : "с сервером") : serverSyncStatus === "loading" ? (language === "uz" ? "ulanmoqda..." : "подключение...") : serverSyncStatus === "saving" ? (language === "uz" ? "saqlanmoqda..." : "сохранение...") : serverSyncStatus === "error" ? (language === "uz" ? "xatolik" : "ошибка") : (language === "uz" ? "mahalliy rejim" : "локальный режим")}</p>
 
           <label>Аудитория</label>
           <select value={votingRoom} onChange={(event) => { setVotingRoom(event.target.value); setVotingResults([]); setVotesVisible(false); }}>
@@ -2540,18 +2622,20 @@ export default function App() {
           </div>
 
           <div className="settings-row">
-            <span>Версия интерфейса</span>
-            <strong>0.2.0 — Frontend prototype</strong>
+            <span>Версия платформы</span>
+            <strong>1.0.0 — TSUL Law Arena</strong>
           </div>
 
           <div className="settings-row">
             <span>Хранение данных</span>
-            <strong>LocalStorage браузера</strong>
+            <strong>Серверный диск + локальный кэш</strong>
           </div>
 
           <div className="settings-row">
             <span>Серверная синхронизация</span>
-            <strong className="muted">Ещё не подключена</strong>
+            <strong className={serverSyncStatus === "synced" ? "status-pill" : "warning-pill"}>
+              {serverSyncStatus === "synced" ? "Подключена" : serverSyncStatus === "loading" ? "Подключение..." : serverSyncStatus === "saving" ? "Сохранение..." : serverSyncStatus === "error" ? "Ошибка — проверьте ключ и сервер" : "Ожидает ключ администратора"}
+            </strong>
           </div>
         </section>
 
@@ -2594,10 +2678,10 @@ export default function App() {
     const room = rooms.find((item) => item.id === displayRoomId);
     const timer = timers[displayRoomId || ""] ?? { seconds: 0, running: false, phase: 0 };
     const phase = PHASES[timer.phase] ?? PHASES[0];
-    const selectedGame = gameByRoom[displayRoomId || ""] ?? 1;
+    const selectedGame = roundTwoConfirmed ? (gameByRoom[displayRoomId || ""] ?? 2) : 1;
     const assignment = assignments.find((item) => item.roomId === displayRoomId && item.game === selectedGame);
     const catastrophe = catastrophes.find((item) => item.id === assignment?.catastropheId);
-    const activeTeam = teams.find((team) => team.id === activeTeamByRoom[displayRoomId || ""]);
+    const activeTeam = currentRoundTeams.find((team) => team.id === activeTeamByRoom[displayRoomId || ""]);
 
     if (!room) {
       return <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#071426", color: "white", padding: 24, textAlign: "center" }}>

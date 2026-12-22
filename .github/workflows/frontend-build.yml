@@ -13,7 +13,9 @@ on:
     paths:
       - "frontend/**"
       - "server/**"
-      - "render.yaml"
+      - "package.json"
+      - "railway.json"
+      - "DEPLOYMENT.md"
       - ".github/workflows/frontend-build.yml"
 
 jobs:
@@ -28,18 +30,44 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Install dependencies
+      - name: Install frontend dependencies
         run: npm ci
         working-directory: frontend
       - name: Lint frontend
         run: npm run lint
         working-directory: frontend
-      - name: Build frontend
+      - name: Build with Railway root command
         run: npm run build
-        working-directory: frontend
       - name: Check server syntax
         run: |
           node --check frontend/server/index.mjs
           node --check frontend/server/voting-store.mjs
           node --check server/index.mjs
           node --check server/voting-store.mjs
+      - name: Smoke test production HTTP service
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmpdir="$(mktemp -d)"
+          token="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
+          PORT=4174 LAW_ARENA_ADMIN_TOKEN="$token" LAW_ARENA_DATA_FILE="$tmpdir/state.json" node frontend/server/index.mjs >"$tmpdir/server.log" 2>&1 &
+          server_pid=$!
+          cleanup() {
+            kill "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+            rm -rf "$tmpdir"
+          }
+          trap cleanup EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4174/api/health | grep -q '"ok":true'; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat "$tmpdir/server.log"
+            exit 1
+          fi
+          curl -fsS http://127.0.0.1:4174/ | grep -q 'id="root"'

@@ -121,3 +121,16 @@ test("public shared state excludes PINs, member names and private history", asyn
     await cleanup();
   }
 });
+
+test("refuses to reopen an active vote and preserves the accepted ballot", async () => {
+  const { store, cleanup } = await makeStore();
+  try {
+    store.syncTeams(teams, ["01", "02"]);
+    store.open("01");
+    store.vote("01", teams[0].pin, 2);
+    assert.throws(() => store.open("01"), /уже открыто/);
+    assert.equal(store.results("01").totalVotes, 1);
+  } finally {
+    await cleanup();
+  }
+});

@@ -46,7 +46,7 @@ export class VotingStore {
 
   async save() {
     this.state.updatedAt = new Date().toISOString();
-    this.writeQueue = this.writeQueue.then(() => this.persist());
+    this.writeQueue = this.writeQueue.catch(() => {}).then(() => this.persist());
     await this.writeQueue;
   }
 
@@ -103,6 +103,9 @@ export class VotingStore {
     ]) {
       if (Object.hasOwn(source, key)) publicState[key] = source[key];
     }
+    publicState.rooms = Array.isArray(source.rooms)
+      ? source.rooms.map(({ id, name }) => ({ id, name }))
+      : [];
     const safeTeams = (items) => Array.isArray(items)
       ? items.map(({ id, name, room }) => ({ id, name, room }))
       : [];
@@ -145,6 +148,7 @@ export class VotingStore {
 
   open(roomId) {
     const room = this.requireRoom(roomId);
+    if (room.open) throw new Error("Голосование уже открыто.");
     room.open = true;
     room.resultsVisible = false;
     room.votes = {};

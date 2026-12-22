@@ -10,6 +10,9 @@ const frontendDir = path.resolve(here, "..");
 const distDir = path.join(frontendDir, "dist");
 const port = Number(process.env.PORT || 4174);
 const adminToken = process.env.LAW_ARENA_ADMIN_TOKEN || "";
+if (Buffer.byteLength(adminToken, "utf8") < 32) {
+  throw new Error("LAW_ARENA_ADMIN_TOKEN must be set to a random secret of at least 32 characters.");
+}
 const store = new VotingStore(process.env.LAW_ARENA_DATA_FILE || path.join(here, "data", "voting.json"));
 
 const participantRateLimits = new Map();
@@ -42,11 +45,17 @@ function send(response, status, payload) {
 }
 
 async function readBody(request) {
-  let body = "";
+  const maxBytes = 5 * 1024 * 1024;
+  const declaredLength = Number(request.headers["content-length"] || 0);
+  if (declaredLength > maxBytes) throw new Error("Слишком большой запрос.");
+  const chunks = [];
+  let totalBytes = 0;
   for await (const chunk of request) {
-    body += chunk;
-    if (body.length > 16_384) throw new Error("Слишком большой запрос.");
+    totalBytes += chunk.length;
+    if (totalBytes > maxBytes) throw new Error("Слишком большой запрос.");
+    chunks.push(chunk);
   }
+  const body = Buffer.concat(chunks).toString("utf8");
   return body ? JSON.parse(body) : {};
 }
 
