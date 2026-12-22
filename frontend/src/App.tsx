@@ -666,6 +666,11 @@ export default function App() {
     }));
   }
 
+  function resetRoomSelection(game: 1 | 2) {
+    setActiveTeamByRoom({});
+    setGameByRoom(Object.fromEntries(rooms.map((room) => [room.id, game])));
+  }
+
   // КОМАНДЫ
 
   function addTeam() {
@@ -699,6 +704,7 @@ export default function App() {
     ]);
     setRoundOneConfirmed(false);
     setRoundTwoConfirmed(false);
+    resetRoomSelection(1);
     setFinalReady(false);
 
     logAction(`Добавлена команда «${name}»`);
@@ -715,6 +721,7 @@ export default function App() {
     setTeams((current) => current.filter((item) => item.id !== id));
     setRoundOneConfirmed(false);
     setRoundTwoConfirmed(false);
+    resetRoomSelection(1);
 
     setRoundTwoTeams((current) =>
       current.filter((item) => item.id !== id)
@@ -753,6 +760,7 @@ export default function App() {
     setSuperFinalTeams((current) =>
       current.map((team) => team.id === id ? { ...team, ...changes } : team)
     );
+    if (roundOneConfirmed || roundTwoConfirmed) resetRoomSelection(1);
     setRoundOneConfirmed(false);
     setRoundTwoConfirmed(false);
     setFinalReady(false);
@@ -797,6 +805,7 @@ export default function App() {
         return { ...team, members };
       })
     );
+    if (roundOneConfirmed || roundTwoConfirmed) resetRoomSelection(1);
     setRoundOneConfirmed(false);
     setRoundTwoConfirmed(false);
     setFinalReady(false);
@@ -848,6 +857,7 @@ export default function App() {
 
     setTeams(distributed);
     setRoundOneConfirmed(false);
+    resetRoomSelection(1);
     logAction("Создано случайное распределение первого этапа");
   }
 
@@ -901,6 +911,7 @@ export default function App() {
 
     setRoundTwoTeams(validationTeams);
     setRoundTwoConfirmed(true);
+    resetRoomSelection(2);
     logAction("Второе распределение подтверждено");
   }
 
@@ -915,6 +926,7 @@ export default function App() {
     if (!window.confirm("Подтвердить первое распределение? После подтверждения редактирование будет заблокировано.")) return;
 
     setRoundOneConfirmed(true);
+    resetRoomSelection(1);
     logAction("Первое распределение подтверждено");
   }
 
@@ -2063,7 +2075,7 @@ export default function App() {
                 onChange={(event) => setGameByRoom((current) => ({ ...current, [selectedRoom]: Number(event.target.value) }))}
               >
                 <option value={1}>Игра 1</option>
-                <option value={2}>Игра 2</option>
+                <option value={2} disabled={!roundTwoConfirmed}>Игра 2</option>
               </select>
             </div>
             <div>
