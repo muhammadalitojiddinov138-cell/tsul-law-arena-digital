@@ -94,12 +94,23 @@ export class VotingStore {
   getPublicAppState() {
     const snapshot = this.getAppState();
     if (!snapshot.state) return snapshot;
-    const safe = structuredClone(snapshot.state);
-    if (Array.isArray(safe.teams)) safe.teams = safe.teams.map(({ pin, ...team }) => team);
-    if (Array.isArray(safe.finalTeams)) safe.finalTeams = safe.finalTeams.map(({ pin, ...team }) => team);
-    if (Array.isArray(safe.superFinalTeams)) safe.superFinalTeams = safe.superFinalTeams.map(({ pin, ...team }) => team);
-    if (Array.isArray(safe.roundTwoTeams)) safe.roundTwoTeams = safe.roundTwoTeams.map(({ pin, ...team }) => team);
-    return { ...snapshot, state: safe };
+    const source = snapshot.state;
+    const publicState = {};
+    for (const key of [
+      "rooms", "catastrophes", "assignments", "activeTeamByRoom",
+      "gameByRoom", "timers", "finalReady", "roundOneConfirmed",
+      "roundTwoConfirmed",
+    ]) {
+      if (Object.hasOwn(source, key)) publicState[key] = source[key];
+    }
+    const safeTeams = (items) => Array.isArray(items)
+      ? items.map(({ id, name, room }) => ({ id, name, room }))
+      : [];
+    publicState.teams = safeTeams(source.teams);
+    publicState.finalTeams = safeTeams(source.finalTeams);
+    publicState.superFinalTeams = safeTeams(source.superFinalTeams);
+    publicState.roundTwoTeams = safeTeams(source.roundTwoTeams);
+    return { ...snapshot, state: publicState };
   }
 
   syncTeams(teams, roomIds) {
