@@ -2073,7 +2073,7 @@ export default function App() {
             <div>
               <label>Текущая игра</label>
               <select
-                value={gameByRoom[selectedRoom] ?? 1}
+                value={roundTwoConfirmed ? (gameByRoom[selectedRoom] ?? 2) : 1}
                 onChange={(event) => setGameByRoom((current) => ({ ...current, [selectedRoom]: Number(event.target.value) }))}
               >
                 <option value={1}>Игра 1</option>
@@ -2677,7 +2677,7 @@ export default function App() {
     const room = rooms.find((item) => item.id === displayRoomId);
     const timer = timers[displayRoomId || ""] ?? { seconds: 0, running: false, phase: 0 };
     const phase = PHASES[timer.phase] ?? PHASES[0];
-    const selectedGame = gameByRoom[displayRoomId || ""] ?? 1;
+    const selectedGame = roundTwoConfirmed ? (gameByRoom[displayRoomId || ""] ?? 2) : 1;
     const assignment = assignments.find((item) => item.roomId === displayRoomId && item.game === selectedGame);
     const catastrophe = catastrophes.find((item) => item.id === assignment?.catastropheId);
     const activeTeam = currentRoundTeams.find((team) => team.id === activeTeamByRoom[displayRoomId || ""]);
