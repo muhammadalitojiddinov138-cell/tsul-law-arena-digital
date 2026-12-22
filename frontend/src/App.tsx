@@ -393,6 +393,120 @@ export default function App() {
     localStorage.setItem("law-arena-game-by-room-v2", JSON.stringify(gameByRoom));
   }, [gameByRoom]);
 
+
+  const serverRevisionRef = useRef(0);
+  const [serverSyncStatus, setServerSyncStatus] = useState<"local" | "loading" | "synced" | "error">("local");
+  const serverHydrated = useRef(false);
+
+  function applyServerSnapshot(snapshot: Record<string, any>) {
+    if (!snapshot || typeof snapshot !== "object") return;
+    if (Array.isArray(snapshot.teams)) setTeams(snapshot.teams);
+    if (Array.isArray(snapshot.rooms)) setRooms(snapshot.rooms);
+    if (Array.isArray(snapshot.catastrophes)) setCatastrophes(snapshot.catastrophes);
+    if (Array.isArray(snapshot.assignments)) setAssignments(snapshot.assignments);
+    if (Array.isArray(snapshot.confirmedCatastropheGames)) setConfirmedCatastropheGames(snapshot.confirmedCatastropheGames);
+    if (Array.isArray(snapshot.history)) setHistory(snapshot.history);
+    if (snapshot.activeTeamByRoom && typeof snapshot.activeTeamByRoom === "object") setActiveTeamByRoom(snapshot.activeTeamByRoom);
+    if (snapshot.gameByRoom && typeof snapshot.gameByRoom === "object") setGameByRoom(snapshot.gameByRoom);
+    if (Array.isArray(snapshot.finalTeams)) setFinalTeams(snapshot.finalTeams);
+    if (typeof snapshot.finalReady === "boolean") setFinalReady(snapshot.finalReady);
+    if (Array.isArray(snapshot.superFinalTeams)) setSuperFinalTeams(snapshot.superFinalTeams);
+    if (typeof snapshot.roundOneConfirmed === "boolean") setRoundOneConfirmed(snapshot.roundOneConfirmed);
+    if (Array.isArray(snapshot.roundTwoTeams)) setRoundTwoTeams(snapshot.roundTwoTeams);
+    if (typeof snapshot.roundTwoConfirmed === "boolean") setRoundTwoConfirmed(snapshot.roundTwoConfirmed);
+    if (snapshot.timers && typeof snapshot.timers === "object") setTimers(snapshot.timers);
+  }
+
+  const buildServerSnapshot = () => ({
+    teams, rooms, catastrophes, assignments, confirmedCatastropheGames, history,
+    activeTeamByRoom, gameByRoom, finalTeams, finalReady, superFinalTeams,
+    roundOneConfirmed, roundTwoTeams, roundTwoConfirmed, timers,
+  });
+
+  useEffect(() => {
+    if (isParticipantDisplay) {
+      let active = true;
+      const refresh = async () => {
+        try {
+          const response = await fetch("/api/state", { cache: "no-store" });
+          if (!response.ok) throw new Error("Не удалось получить состояние платформы.");
+          const payload = await response.json();
+          if (active && payload.state) applyServerSnapshot(payload.state);
+        } catch (error) {
+          if (active) console.warn("Не удалось синхронизировать экран аудитории", error);
+        }
+      };
+      void refresh();
+      const interval = window.setInterval(refresh, 1200);
+      return () => { active = false; window.clearInterval(interval); };
+    }
+    if (!adminToken.trim()) {
+      serverHydrated.current = false;
+      setServerSyncStatus("local");
+      return;
+    }
+    let active = true;
+    serverHydrated.current = false;
+    setServerSyncStatus("loading");
+    sessionStorage.setItem("law-arena-admin-token", adminToken.trim());
+    fetch("/api/admin/state", {
+      headers: { Authorization: `Bearer ${adminToken.trim()}` },
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Не удалось загрузить данные сервера.");
+        return payload;
+      })
+      .then((payload) => {
+        if (!active) return;
+        serverRevisionRef.current = Number(payload.revision || 0);
+        if (payload.state) {
+          applyServerSnapshot(payload.state);
+        }
+        serverHydrated.current = true;
+        setServerSyncStatus("synced");
+      })
+      .catch((error) => {
+        if (!active) return;
+        serverHydrated.current = false;
+        setServerSyncStatus("error");
+        setVotingMessage(error instanceof Error ? error.message : "Ошибка синхронизации.");
+      });
+    return () => { active = false; };
+  }, [adminToken, isParticipantDisplay]);
+
+  useEffect(() => {
+    if (isParticipantDisplay || !adminToken.trim() || !serverHydrated.current) return;
+    const snapshot = buildServerSnapshot();
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch("/api/admin/state", {
+          method: "PUT",
+          headers: {
+            "content-type": "application/json",
+            Authorization: `Bearer ${adminToken.trim()}`,
+          },
+          body: JSON.stringify({ expectedRevision: serverRevisionRef.current, state: snapshot }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Не удалось сохранить данные платформы.");
+        serverRevisionRef.current = Number(payload.revision || serverRevisionRef.current);
+        setServerRevision(serverRevisionRef.current);
+        setServerSyncStatus("synced");
+      } catch (error) {
+        setServerSyncStatus("error");
+        setVotingMessage(error instanceof Error ? error.message : "Ошибка сохранения данных.");
+      }
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [
+    teams, rooms, catastrophes, assignments, confirmedCatastropheGames, history,
+    activeTeamByRoom, gameByRoom, finalTeams, finalReady, superFinalTeams,
+    roundOneConfirmed, roundTwoTeams, roundTwoConfirmed, timers, adminToken,
+    isParticipantDisplay,
+  ]);
+
   // Синхронизация экранов в разных вкладках одного браузера.
   useEffect(() => {
     function syncFromStorage(event: StorageEvent) {
@@ -2159,6 +2273,7 @@ export default function App() {
           <label>Ключ администратора API</label>
           <input type="password" value={adminToken} onChange={(event) => setAdminToken(event.target.value)} placeholder="LAW_ARENA_ADMIN_TOKEN" autoComplete="off" />
           <p className="muted">Ключ хранится только в текущей сессии браузера. Не отправляйте его участникам и не добавляйте в репозиторий.</p>
+          <p className="muted">{language === "uz" ? "Platforma sinxronizatsiyasi: " : "Синхронизация платформы: "}{serverSyncStatus === "synced" ? (language === "uz" ? "server bilan ulangan" : "с сервером") : serverSyncStatus === "loading" ? (language === "uz" ? "ulanmoqda..." : "подключение...") : serverSyncStatus === "error" ? (language === "uz" ? "xatolik" : "ошибка") : (language === "uz" ? "mahalliy rejim" : "локальный режим")}</p>
 
           <label>Аудитория</label>
           <select value={votingRoom} onChange={(event) => { setVotingRoom(event.target.value); setVotingResults([]); setVotesVisible(false); }}>
