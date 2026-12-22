@@ -2203,6 +2203,10 @@ export default function App() {
 
   async function syncVotingTeams() {
     if (!adminToken.trim()) throw new Error("Введите ключ администратора.");
+    const issues = getDistributionIssues(currentRoundTeams, rooms);
+    if (issues.length) {
+      throw new Error("Нельзя открыть голосование. Сначала проверьте распределение:\n" + issues.join("\n"));
+    }
     return votingApi("/api/admin/sync", {
       method: "POST",
       headers: adminHeaders(),
