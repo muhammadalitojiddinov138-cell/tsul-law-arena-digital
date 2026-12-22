@@ -101,7 +101,8 @@ export class VotingStore {
     if (Array.isArray(safe.roundTwoTeams)) safe.roundTwoTeams = safe.roundTwoTeams.map(({ pin, ...team }) => team);
     return { ...snapshot, state: safe };
   }
-\n  syncTeams(teams, roomIds) {
+
+  syncTeams(teams, roomIds) {
     if (!Array.isArray(teams) || !Array.isArray(roomIds)) throw new Error("Некорректный список команд или аудиторий.");
     if (teams.length < 2 || teams.length > 100) throw new Error("Количество команд должно быть от 2 до 100.");
     if (roomIds.length < 1 || roomIds.length > 20) throw new Error("Некорректное количество аудиторий.");
