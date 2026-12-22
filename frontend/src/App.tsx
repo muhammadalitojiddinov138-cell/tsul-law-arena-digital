@@ -398,7 +398,6 @@ export default function App() {
   const serverRevisionRef = useRef(0);
   const [serverSyncStatus, setServerSyncStatus] = useState<"local" | "loading" | "synced" | "error">("local");
   const serverHydrated = useRef(false);
-  const latestSnapshot = useRef<Record<string, unknown> | null>(null);
 
   function applyServerSnapshot(snapshot: Record<string, any>) {
     if (!snapshot || typeof snapshot !== "object") return;
@@ -452,7 +451,7 @@ export default function App() {
     setServerSyncStatus("loading");
     sessionStorage.setItem("law-arena-admin-token", adminToken.trim());
     fetch("/api/admin/state", {
-      headers: { Authorization: `Bearer ${adminToken.trim()}` },
+      headers: { Authorization: \`Bearer \${adminToken.trim()}\` },
       cache: "no-store",
     })
       .then(async (response) => {
@@ -460,15 +459,12 @@ export default function App() {
         if (!response.ok) throw new Error(payload.error || "Не удалось загрузить данные сервера.");
         return payload;
       })
-      .then(async (payload) => {
+      .then((payload) => {
         if (!active) return;
         serverRevisionRef.current = Number(payload.revision || 0);
         setServerRevision(serverRevisionRef.current);
         if (payload.state) {
           applyServerSnapshot(payload.state);
-          latestSnapshot.current = payload.state;
-        } else {
-          latestSnapshot.current = buildServerSnapshot();
         }
         serverHydrated.current = true;
         setServerSyncStatus("synced");
@@ -491,7 +487,7 @@ export default function App() {
           method: "PUT",
           headers: {
             "content-type": "application/json",
-            Authorization: `Bearer ${adminToken.trim()}`,
+            Authorization: \`Bearer \${adminToken.trim()}\`,
           },
           body: JSON.stringify({ expectedRevision: serverRevisionRef.current, state: snapshot }),
         });
@@ -499,13 +495,12 @@ export default function App() {
         if (!response.ok) throw new Error(payload.error || "Не удалось сохранить данные платформы.");
         serverRevisionRef.current = Number(payload.revision || serverRevisionRef.current);
         setServerRevision(serverRevisionRef.current);
-        latestSnapshot.current = snapshot;
         setServerSyncStatus("synced");
       } catch (error) {
         setServerSyncStatus("error");
         setVotingMessage(error instanceof Error ? error.message : "Ошибка сохранения данных.");
       }
-    }, 700);
+    }, 900);
     return () => window.clearTimeout(timer);
   }, [
     teams, rooms, catastrophes, assignments, confirmedCatastropheGames, history,
@@ -833,10 +828,7 @@ export default function App() {
     const issues = getDistributionIssues(validationTeams, rooms);
 
     if (issues.length) {
-      alert("Нельзя подтвердить распределение.
-
-" + issues.join("
-"));
+      alert("Нельзя подтвердить распределение.\n\n" + issues.join("\n"));
       return;
     }
 
@@ -850,10 +842,7 @@ export default function App() {
     const issues = getDistributionIssues(teams, rooms);
 
     if (issues.length) {
-      alert("Нельзя подтвердить распределение.
-
-" + issues.join("
-"));
+      alert("Нельзя подтвердить распределение.\n\n" + issues.join("\n"));
       return;
     }
 
@@ -965,10 +954,7 @@ export default function App() {
   function confirmCatastropheGame(game: number) {
     const issues = getCatastropheGameIssues(game);
     if (issues.length) {
-      alert("Нельзя подтвердить сценарии этой игры.
-
-" + issues.join("
-"));
+      alert("Нельзя подтвердить сценарии этой игры.\n\n" + issues.join("\n"));
       return;
     }
 
