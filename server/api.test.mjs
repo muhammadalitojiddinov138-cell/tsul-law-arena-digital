@@ -134,7 +134,7 @@ test("production API persists organizer state and voting across restarts", async
     ]);
     assert.equal("history" in publicState.payload.state, false);
     assert.equal(JSON.stringify(publicState.payload).includes("LA-001-1111"), false);
-    assert.equal(JSON.stringify(publicState.payload).includes("Private host name"), true);
+    assert.equal(JSON.stringify(publicState.payload).includes("Private host name"), false);
 
     const synced = await jsonRequest(baseUrl, "/api/admin/sync", {
       method: "POST",
