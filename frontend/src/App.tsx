@@ -414,14 +414,29 @@ export default function App() {
     if (typeof snapshot.roundOneConfirmed === "boolean") setRoundOneConfirmed(snapshot.roundOneConfirmed);
     if (Array.isArray(snapshot.roundTwoTeams)) setRoundTwoTeams(snapshot.roundTwoTeams);
     if (typeof snapshot.roundTwoConfirmed === "boolean") setRoundTwoConfirmed(snapshot.roundTwoConfirmed);
-    if (snapshot.timers && typeof snapshot.timers === "object") setTimers(snapshot.timers);
+    if (snapshot.timers && typeof snapshot.timers === "object") {
+      const now = Date.now();
+      const restoredTimers = Object.fromEntries(Object.entries(snapshot.timers).map(([roomId, value]) => {
+        const timer = value as Timer;
+        if (!timer.running || !timer.endsAt) return [roomId, timer];
+        const seconds = Math.max(0, Math.ceil((timer.endsAt - now) / 1000));
+        return [roomId, { ...timer, seconds, running: seconds > 0 }];
+      }));
+      setTimers(restoredTimers);
+    }
   }
 
   const buildServerSnapshot = () => ({
     teams, rooms, catastrophes, assignments, confirmedCatastropheGames, history,
     activeTeamByRoom, gameByRoom, finalTeams, finalReady, superFinalTeams,
-    roundOneConfirmed, roundTwoTeams, roundTwoConfirmed, timers,
+    roundOneConfirmed, roundTwoTeams, roundTwoConfirmed,
+    // While running, persist the absolute deadline instead of every 200ms display tick.
+    timers: Object.fromEntries(Object.entries(timers).map(([roomId, timer]) => [
+      roomId,
+      timer.running && timer.endsAt ? { ...timer, seconds: 0 } : timer,
+    ])),
   });
+  const serverSnapshotPayload = JSON.stringify(buildServerSnapshot());
 
   useEffect(() => {
     if (isParticipantDisplay) {
@@ -491,7 +506,7 @@ export default function App() {
 
   useEffect(() => {
     if (isParticipantDisplay || !adminToken.trim() || !serverHydrated.current) return;
-    const snapshot = buildServerSnapshot();
+    const snapshot = JSON.parse(serverSnapshotPayload);
     const timer = window.setTimeout(async () => {
       try {
         const response = await fetch("/api/admin/state", {
@@ -512,12 +527,7 @@ export default function App() {
       }
     }, 900);
     return () => window.clearTimeout(timer);
-  }, [
-    teams, rooms, catastrophes, assignments, confirmedCatastropheGames, history,
-    activeTeamByRoom, gameByRoom, finalTeams, finalReady, superFinalTeams,
-    roundOneConfirmed, roundTwoTeams, roundTwoConfirmed, timers, adminToken,
-    isParticipantDisplay,
-  ]);
+  }, [serverSnapshotPayload, adminToken, isParticipantDisplay]);
 
   // Синхронизация экранов в разных вкладках одного браузера.
   useEffect(() => {
@@ -580,8 +590,7 @@ export default function App() {
   // Рассчитываем остаток от абсолютного времени окончания, а не от тиков интервала.
   // Поэтому таймер не отстаёт, когда вкладка работает в фоне или браузер занят.
   useEffect(() => {
-    // Only the admin tab advances the clock; all display tabs receive storage updates.
-    if (isParticipantDisplay) return;
+    // Every screen derives the countdown from the same absolute deadline.
     const interval = window.setInterval(() => {
       const now = Date.now();
       setTimers((current) => {
@@ -2540,18 +2549,20 @@ export default function App() {
           </div>
 
           <div className="settings-row">
-            <span>Версия интерфейса</span>
-            <strong>0.2.0 — Frontend prototype</strong>
+            <span>Версия платформы</span>
+            <strong>1.0.0 — TSUL Law Arena</strong>
           </div>
 
           <div className="settings-row">
             <span>Хранение данных</span>
-            <strong>LocalStorage браузера</strong>
+            <strong>Серверный диск + локальный кэш</strong>
           </div>
 
           <div className="settings-row">
             <span>Серверная синхронизация</span>
-            <strong className="muted">Ещё не подключена</strong>
+            <strong className={serverSyncStatus === "synced" ? "status-pill" : "warning-pill"}>
+              {serverSyncStatus === "synced" ? "Подключена" : serverSyncStatus === "loading" ? "Подключение..." : serverSyncStatus === "error" ? "Ошибка — проверьте ключ и сервер" : "Ожидает ключ администратора"}
+            </strong>
           </div>
         </section>
 
