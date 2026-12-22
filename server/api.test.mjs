@@ -165,6 +165,12 @@ test("production API persists organizer state and voting across restarts", async
     });
     assert.equal(accepted.response.status, 201);
 
+    const reopened = await jsonRequest(baseUrl, "/api/admin/rooms/01/open", {
+      method: "POST",
+      headers: auth,
+    });
+    assert.equal(reopened.response.status, 400);
+
     const duplicate = await jsonRequest(baseUrl, "/api/rooms/01/vote", {
       method: "POST",
       body: JSON.stringify({ pin: "LA-001-1111", candidateTeamId: 2 }),
