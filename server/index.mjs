@@ -169,7 +169,7 @@ const server = createServer(async (request, response) => {
 
 await store.init();
 server.listen(port, "0.0.0.0", () => {
-  console.log(\`TSUL Law Arena listening on :\${port}\`);
+  console.log(`TSUL Law Arena listening on :${port}`);
 });
 
 function shutdown() {
