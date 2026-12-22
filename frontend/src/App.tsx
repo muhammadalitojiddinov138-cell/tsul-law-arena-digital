@@ -492,7 +492,6 @@ export default function App() {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error || "Не удалось сохранить данные платформы.");
         serverRevisionRef.current = Number(payload.revision || serverRevisionRef.current);
-        setServerRevision(serverRevisionRef.current);
         setServerSyncStatus("synced");
       } catch (error) {
         setServerSyncStatus("error");
