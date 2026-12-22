@@ -36,10 +36,10 @@ async function startServer(directory) {
   let output = "";
   child.stdout.on("data", (chunk) => { output += chunk.toString(); });
   child.stderr.on("data", (chunk) => { output += chunk.toString(); });
-  const baseUrl = \`http://127.0.0.1:\${port}\`;
+  const baseUrl = `http://127.0.0.1:${port}`;
   let ready = false;
   for (let attempt = 0; attempt < 80; attempt += 1) {
-    if (child.exitCode !== null) throw new Error(\`Server exited early: \${output}\`);
+    if (child.exitCode !== null) throw new Error(`Server exited early: ${output}`);
     try {
       const response = await fetch(baseUrl + "/api/health");
       if (response.ok) { ready = true; break; }
@@ -48,7 +48,7 @@ async function startServer(directory) {
   }
   if (!ready) {
     child.kill("SIGKILL");
-    throw new Error(\`Server did not become ready: \${output}\`);
+    throw new Error(`Server did not become ready: ${output}`);
   }
   return {
     child,
@@ -80,7 +80,7 @@ test("production API persists organizer state and voting across restarts", async
   try {
     service = await startServer(directory);
     const { baseUrl, token } = service;
-    const auth = { Authorization: \`Bearer \${token}\` };
+    const auth = { Authorization: `Bearer ${token}` };
 
     const unauthenticated = await jsonRequest(baseUrl, "/api/admin/state");
     assert.equal(unauthenticated.response.status, 401);
@@ -178,14 +178,14 @@ test("production API persists organizer state and voting across restarts", async
     service = await startServer(directory);
 
     const restoredState = await jsonRequest(service.baseUrl, "/api/admin/state", {
-      headers: { Authorization: \`Bearer \${service.token}\` },
+      headers: { Authorization: `Bearer ${service.token}` },
     });
     assert.equal(restoredState.payload.revision, 1);
     assert.equal(restoredState.payload.state.history[0].length, 24_000);
 
     const restoredResults = await jsonRequest(service.baseUrl, "/api/admin/rooms/01/results", {
       method: "POST",
-      headers: { Authorization: \`Bearer \${service.token}\` },
+      headers: { Authorization: `Bearer ${service.token}` },
     });
     assert.equal(restoredResults.response.status, 200);
     assert.equal(restoredResults.payload.totalVotes, 1);
