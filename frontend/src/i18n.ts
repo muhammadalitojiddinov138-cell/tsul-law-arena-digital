@@ -258,6 +258,7 @@ const dictionary: Record<string, string> = {
   "Серверный диск + локальный кэш": "Server diski + mahalliy kesh",
   "Подключена": "Ulangan",
   "Подключение...": "Ulanmoqda...",
+  "Сохранение...": "Saqlanmoqda...",
   "Ошибка — проверьте ключ и сервер": "Xatolik — kalit va serverni tekshiring",
   "Ожидает ключ администратора": "Administrator kaliti kutilmoqda",
 };
