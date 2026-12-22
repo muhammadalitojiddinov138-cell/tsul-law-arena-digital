@@ -46,7 +46,7 @@ export class VotingStore {
 
   async save() {
     this.state.updatedAt = new Date().toISOString();
-    this.writeQueue = this.writeQueue.then(() => this.persist());
+    this.writeQueue = this.writeQueue.catch(() => {}).then(() => this.persist());
     await this.writeQueue;
   }
 
