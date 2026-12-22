@@ -709,6 +709,15 @@ export default function App() {
         team.id === id ? { ...team, ...changes } : team
       )
     );
+    setRoundTwoTeams((current) => current.map((team) => team.id === id
+      ? {
+          ...team,
+          ...(changes.name !== undefined ? { name: changes.name } : {}),
+          ...(changes.members !== undefined ? { members: changes.members } : {}),
+          ...(changes.pin !== undefined ? { pin: changes.pin } : {}),
+        }
+      : team
+    ));
     setFinalTeams((current) =>
       current.map((team) => team.id === id ? { ...team, ...changes } : team)
     );
@@ -732,6 +741,14 @@ export default function App() {
         const members = [...team.members];
         members[memberIndex] = value;
 
+        return { ...team, members };
+      })
+    );
+    setRoundTwoTeams((current) =>
+      current.map((team) => {
+        if (team.id !== teamId) return team;
+        const members = [...team.members];
+        members[memberIndex] = value;
         return { ...team, members };
       })
     );
@@ -853,6 +870,7 @@ export default function App() {
 
     if (!window.confirm("Подтвердить второе распределение? После подтверждения редактирование будет заблокировано.")) return;
 
+    setRoundTwoTeams(validationTeams);
     setRoundTwoConfirmed(true);
     logAction("Второе распределение подтверждено");
   }
@@ -1055,6 +1073,7 @@ export default function App() {
   };
 
   const currentPhase = PHASES[activeTimer.phase] ?? PHASES[0];
+  const currentRoundTeams = roundTwoConfirmed && roundTwoTeams.length ? roundTwoTeams : teams;
 
   // ОБЗОР
 
@@ -2025,7 +2044,7 @@ export default function App() {
                 onChange={(event) => setActiveTeamByRoom((current) => ({ ...current, [selectedRoom]: event.target.value ? Number(event.target.value) : null }))}
               >
                 <option value="">Не выбрана</option>
-                {teams.filter((team) => team.room === selectedRoom).map((team) => (
+                {currentRoundTeams.filter((team) => team.room === selectedRoom).map((team) => (
                   <option key={team.id} value={team.id}>{team.name}</option>
                 ))}
               </select>
@@ -2159,7 +2178,7 @@ export default function App() {
       method: "POST",
       headers: adminHeaders(),
       body: JSON.stringify({
-        teams: teams.map(({ id, name, room, pin }) => ({ id, name, room, pin })),
+        teams: currentRoundTeams.map(({ id, name, room, pin }) => ({ id, name, room, pin })),
         roomIds: rooms.map((room) => room.id),
       }),
     });
@@ -2608,7 +2627,7 @@ export default function App() {
     const selectedGame = gameByRoom[displayRoomId || ""] ?? 1;
     const assignment = assignments.find((item) => item.roomId === displayRoomId && item.game === selectedGame);
     const catastrophe = catastrophes.find((item) => item.id === assignment?.catastropheId);
-    const activeTeam = teams.find((team) => team.id === activeTeamByRoom[displayRoomId || ""]);
+    const activeTeam = currentRoundTeams.find((team) => team.id === activeTeamByRoom[displayRoomId || ""]);
 
     if (!room) {
       return <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#071426", color: "white", padding: 24, textAlign: "center" }}>
