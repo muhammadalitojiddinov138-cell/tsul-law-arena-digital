@@ -29,7 +29,7 @@ export class VotingStore {
     try {
       const parsed = JSON.parse(await readFile(this.filePath, "utf8"));
       if (parsed?.version === 1 && Array.isArray(parsed.teams) && parsed.rooms && typeof parsed.rooms === "object") {
-        this.state = parsed;
+        this.state = { ...emptyState(), ...parsed, appRevision: Number.isSafeInteger(parsed.appRevision) ? parsed.appRevision : 0 };
       }
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
