@@ -2077,7 +2077,7 @@ export default function App() {
                 value={roundTwoConfirmed ? (gameByRoom[selectedRoom] ?? 2) : 1}
                 onChange={(event) => setGameByRoom((current) => ({ ...current, [selectedRoom]: Number(event.target.value) }))}
               >
-                <option value={1}>Игра 1</option>
+                <option value={1} disabled={roundTwoConfirmed}>Игра 1</option>
                 <option value={2} disabled={!roundTwoConfirmed}>Игра 2</option>
               </select>
             </div>
