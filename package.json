@@ -1,0 +1,13 @@
+{
+  "name": "tsul-law-arena",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm --prefix frontend ci && npm --prefix frontend run build",
+    "start": "node frontend/server/index.mjs"
+  }
+}

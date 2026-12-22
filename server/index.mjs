@@ -2,9 +2,12 @@ import { createServer } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { readFile, stat } from "node:fs/promises";
 import { VotingStore } from "./voting-store.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const frontendDir = path.resolve(here, "..");
+const distDir = path.join(frontendDir, "dist");
 const port = Number(process.env.PORT || 4174);
 const adminToken = process.env.LAW_ARENA_ADMIN_TOKEN || "";
 const store = new VotingStore(process.env.LAW_ARENA_DATA_FILE || path.join(here, "data", "voting.json"));
@@ -56,12 +59,61 @@ function requireAdmin(request) {
   }
 }
 
+const mimeTypes = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+};
+
+async function serveFrontend(request, response, pathname) {
+  if (!["GET", "HEAD"].includes(request.method || "GET")) return false;
+  let relative = decodeURIComponent(pathname).replace(/^\/+/, "");
+  if (!relative || relative.endsWith("/")) relative += "index.html";
+  let filePath = path.resolve(distDir, relative);
+  if (!filePath.startsWith(distDir + path.sep) && filePath !== path.join(distDir, "index.html")) {
+    send(response, 400, { error: "Некорректный путь." });
+    return true;
+  }
+  try {
+    const info = await stat(filePath);
+    if (!info.isFile()) throw new Error("Not a file");
+  } catch {
+    filePath = path.join(distDir, "index.html");
+  }
+  try {
+    const content = await readFile(filePath);
+    const ext = path.extname(filePath).toLowerCase();
+    const isAsset = relative.startsWith("assets/");
+    response.writeHead(200, {
+      "content-type": mimeTypes[ext] || "application/octet-stream",
+      "cache-control": isAsset ? "public, max-age=31536000, immutable" : "no-cache",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "x-frame-options": "DENY",
+    });
+    response.end(request.method === "HEAD" ? undefined : content);
+  } catch {
+    send(response, 503, { error: "Сборка интерфейса не найдена. Сначала выполните npm run build." });
+  }
+  return true;
+}
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url || "/", "http://localhost");
   const method = request.method || "GET";
   try {
     if (method === "GET" && url.pathname === "/api/health") {
-      return send(response, 200, { ok: true, service: "tsul-law-arena-voting" });
+      return send(response, 200, { ok: true, service: "tsul-law-arena", storage: "persistent-file" });
     }
 
     if (method === "POST" && url.pathname === "/api/admin/sync") {
@@ -106,7 +158,9 @@ const server = createServer(async (request, response) => {
       return send(response, 201, result);
     }
 
-    return send(response, 404, { error: "Маршрут не найден." });
+    if (url.pathname.startsWith("/api/")) return send(response, 404, { error: "Маршрут API не найден." });
+    if (await serveFrontend(request, response, url.pathname)) return;
+    return send(response, 405, { error: "Метод не поддерживается." });
   } catch (error) {
     const status = error.status || (error instanceof SyntaxError ? 400 : 400);
     return send(response, status, { error: error.message || "Ошибка сервера." });
@@ -115,7 +169,7 @@ const server = createServer(async (request, response) => {
 
 await store.init();
 server.listen(port, "0.0.0.0", () => {
-  console.log(`TSUL Law Arena voting API listening on :${port}`);
+  console.log(`TSUL Law Arena listening on :${port}`);
 });
 
 function shutdown() {
